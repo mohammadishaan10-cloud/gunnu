@@ -1,0 +1,14 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Lyric,DejaVu Sans,64,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,1,0,0,0,100,100,1,0,1,4,3,2,60,60,330,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:07.86,0:00:12.05,Lyric,,0,0,0,,{\fad(0,250)}{\alpha&HFF&\t(0,200,\alpha&H00&)}Jab {\alpha&HFF&\t(440,640,\alpha&H00&)}pyaar {\alpha&HFF&\t(1079,1279,\alpha&H00&)}hua {\alpha&HFF&\t(1780,1980,\alpha&H00&)}is {\alpha&HFF&\t(2280,2480,\alpha&H00&)}pinjre {\alpha&HFF&\t(3440,3640,\alpha&H00&)}se,
+Dialogue: 0,0:00:12.00,0:00:15.73,Lyric,,0,0,0,,{\fad(0,250)}{\alpha&HFF&\t(0,200,\alpha&H00&)}tum {\alpha&HFF&\t(300,500,\alpha&H00&)}kehne {\alpha&HFF&\t(900,1100,\alpha&H00&)}lage {\alpha&HFF&\t(1679,1879,\alpha&H00&)}aazaad {\alpha&HFF&\t(2859,3059,\alpha&H00&)}raho
