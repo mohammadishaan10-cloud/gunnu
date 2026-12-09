@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Anton"; src: url("assets/fonts/Anton-Regular.ttf"); }
+      @font-face { font-family: "DM Serif Display"; src: url("assets/fonts/DMSerifDisplay-Regular.ttf"); font-style: normal; }
+      @font-face { font-family: "DM Serif Display"; src: url("assets/fonts/DMSerifDisplay-Italic.ttf"); font-style: italic; }
+      @font-face { font-family: "Yellowtail"; src: url("assets/fonts/Yellowtail-Regular.ttf"); }
+      @font-face { font-family: "Dancing Script"; src: url("assets/fonts/DancingScript-VF.ttf"); font-weight: 400 700; }
+      @font-face { font-family: "Tiro Devanagari Hindi"; src: url("assets/fonts/TiroDevanagariHindi-Regular.ttf"); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #050814; }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; }
+      #stage { position: absolute; inset: -30px; }
+      #stage > * { position: absolute; }
+      .layer { left: 30px; top: 30px; width: 1080px; height: 1920px; }
+      .sky-base { background: linear-gradient(180deg, #0b1630 0%, #1d2f57 55%, #34497a 100%); }
+      .sky-night { background: linear-gradient(180deg, #010207 0%, #060914 60%, #0d1328 100%); opacity: 0; }
+      .sky-rose { background: linear-gradient(180deg, #16041f 0%, #4a1037 55%, #8a2b55 100%); opacity: 0; }
+      .sky-storm { background: radial-gradient(120% 70% at 50% 35%, #2a0f63 0%, #120733 45%, #04020f 100%); opacity: 0; }
+      .moon { left: 690px; top: 300px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #fffbe9, #e8e0c0 60%, #c9c0a0); box-shadow: 0 0 80px 20px rgba(255,245,210,0.35); opacity: 0; }
+      .rain { left: 30px; top: 30px; }
+      #bolt { opacity: 0; }
+      #bokeh i { position: absolute; border-radius: 50%; filter: blur(3px); }
+      #bokeh { opacity: 0; }
+      #walker { left: 610px; top: 1300px; transform-origin: 50% 100%; }
+      #ripples i { position: absolute; width: 170px; height: 34px; margin: -17px 0 0 -85px; border-radius: 50%; border: 2px solid rgba(180,205,255,0.7); opacity: 0; }
+      .ring { left: 300px; top: 830px; width: 360px; height: 360px; margin: 0; border-radius: 50%; border: 5px solid rgba(255,90,160,0.85); box-shadow: 0 0 30px rgba(255,90,160,0.6); opacity: 0; }
+      .neon-ring { left: 200px; top: 730px; width: 560px; height: 560px; border-radius: 50%; border: 7px solid #38e1ff; box-shadow: 0 0 40px rgba(120,220,255,0.55), inset 0 0 40px rgba(120,220,255,0.35); opacity: 0; }
+      #flash { position: absolute; inset: 0; background: #e8efff; opacity: 0; z-index: 6; pointer-events: none; }
+
+      /* lyrics: one block per line inside the safe area (x 120-780 below y 840) */
+      .grp { position: absolute; left: 120px; top: 730px; width: 660px; height: 510px; z-index: 5; }
+      .bump { position: absolute; inset: 0; }
+      .inner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+      .row { white-space: nowrap; line-height: 1.08; }
+      .w { display: inline-block; }
+      .f-si { font-family: "DM Serif Display", serif; font-style: italic; }
+      .f-serif { font-family: "DM Serif Display", serif; }
+      .f-anton { font-family: "Anton", sans-serif; line-height: 1.02; letter-spacing: 0.01em; }
+      .f-script { font-family: "Yellowtail", cursive; line-height: 0.9; }
+      .f-dance { font-family: "Dancing Script", cursive; font-weight: 700; line-height: 1; }
+      .f-script .w, .f-dance .w { padding: 0.08em 0.18em 0.14em; }
+      .dev { font-family: "Tiro Devanagari Hindi", serif; font-size: 46px; line-height: 1.5; color: #ffd27a; text-shadow: 0 2px 10px rgba(0,0,0,0.8); white-space: nowrap; margin-top: 10px; }
+      /* moods */
+      .th-blue { color: #e6f0ff; text-shadow: 0 4px 24px rgba(40,80,160,0.8); }
+      .th-night { color: #f2f4ff; text-shadow: 0 4px 24px rgba(0,0,0,0.9); }
+      .th-rose { color: #fff0f5; text-shadow: 0 4px 24px rgba(120,0,50,0.7); }
+      .th-storm, .th-warm, .th-red { color: #ffffff; text-shadow: 0 6px 0 rgba(20,0,60,0.85), 0 0 30px rgba(120,80,255,0.6); }
+      .th-red .f-anton .w { color: #ffece6; text-shadow: 0 6px 0 rgba(90,0,10,0.9), 0 0 30px rgba(255,60,60,0.7); }
+      .th-red .f-anton { font-style: italic; transform: skewX(-8deg); }
+      .w-ink { color: #05060c; -webkit-text-stroke: 2px #a9bcff; text-shadow: 0 0 24px rgba(140,170,255,0.6); }
+      .w-neon, .w-neon .core, .w-neon .echo { color: #fff; text-shadow: 0 0 10px #fff, 0 0 26px #38e1ff, 0 0 60px #38e1ff; }
+      .w-neon2 { color: #fff; text-shadow: 0 0 10px #fff, 0 0 26px #ff3fa4, 0 0 60px #ff3fa4; }
+      .th-warm .w-neon { text-shadow: 0 0 10px #fff, 0 0 26px #ffb347, 0 0 60px #ff8a00; }
+      .w-pink { background: linear-gradient(100deg, #ff8fc0, #ff2e63); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 18px rgba(255,60,120,0.7)); }
+      .w-mag { color: #ff5cc8; text-shadow: 0 6px 0 rgba(60,0,40,0.9), 0 0 30px rgba(255,60,200,0.7); }
+      .w-cy { color: #6ff0ff; }
+      .w-crack { display: inline-grid; color: #dfe9ff; }
+      .half { grid-area: 1 / 1; }
+      .half-a { clip-path: polygon(-10% -20%, 110% -20%, 110% 38%, 62% 52%, 40% 44%, -10% 60%); }
+      .half-b { clip-path: polygon(-10% 60%, 40% 44%, 62% 52%, 110% 38%, 110% 120%, -10% 120%); }
+      .w-echo { display: inline-grid; }
+      .w-echo > span { grid-area: 1 / 1; }
+      .echo { opacity: 0; }
+      /* title */
+      .title { position: absolute; left: 120px; width: 768px; text-align: center; z-index: 5; }
+      #title { top: 560px; }
+      #end { top: 300px; }
+      .t-big { font-family: "Anton", sans-serif; font-size: 190px; line-height: 1; letter-spacing: 0.02em; background: repeating-linear-gradient(100deg, #ffffff 0 10px, #bcd6ff 10px 14px, #ffffff 14px 26px); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 26px rgba(120,180,255,0.7)) drop-shadow(0 8px 0 rgba(10,20,60,0.9)); }
+      .t-big span { display: inline-block; background: inherit; -webkit-background-clip: text; background-clip: text; }
+      .t-band { font-family: "Dancing Script", cursive; font-weight: 700; font-size: 76px; color: #ffd27a; text-shadow: 0 0 20px rgba(255,200,100,0.6); margin-top: -6px; }
+      #end .t-big { font-size: 130px; }
+      #end .t-band { font-size: 58px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="43.09" data-width="1080" data-height="1920">
+      <div id="stage">
+      <div id="sky" class="layer sky-base"></div>
+      <div id="sky-night" class="layer sky-night"></div>
+      <div id="sky-rose" class="layer sky-rose"></div>
+      <div id="sky-storm" class="layer sky-storm"></div>
+      <div id="moon" class="moon"></div>
+      <svg id="clouds" class="layer" width="1080" height="1920" viewBox="0 0 1080 1920">
+        <g id="cloud-a" fill="#0a1022" opacity="0.85"><circle cx="200" cy="260" r="120"/><circle cx="340" cy="220" r="150"/><circle cx="500" cy="270" r="120"/><rect x="200" y="260" width="300" height="130"/></g>
+        <g id="cloud-b" fill="#121a33" opacity="0.7"><circle cx="760" cy="420" r="100"/><circle cx="880" cy="380" r="130"/><circle cx="1010" cy="430" r="100"/><rect x="760" y="420" width="250" height="110"/></g>
+        <g id="cloud-c" fill="#05070f" opacity="0.95"><circle cx="1300" cy="380" r="150"/><circle cx="1480" cy="320" r="190"/><circle cx="1680" cy="390" r="150"/><rect x="1300" y="380" width="380" height="160"/></g>
+      </svg>
+      <svg id="bolt" class="layer" width="1080" height="1920" viewBox="0 0 1080 1920"><path id="bolt-p" d="M640 0 L585 180 L640 190 L560 380 L615 390 L520 640" fill="none" stroke="#E9F2FF" stroke-width="7" stroke-linejoin="round" filter="url(#glow)"/></svg>
+      <svg id="hearts" class="layer" width="1080" height="1920" viewBox="0 0 1080 1920">
+        <defs>
+          <linearGradient id="rain-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0ff" stop-opacity="0"/><stop offset="1" stop-color="#cfe0ff" stop-opacity="0.9"/></linearGradient>
+          <linearGradient id="love" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7ab0"/><stop offset="1" stop-color="#ff2e63"/></linearGradient>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <clipPath id="half-l"><polygon points="-20,-20 150,-20 135,70 165,120 130,170 160,220 150,300 -20,300"/></clipPath>
+          <clipPath id="half-r"><polygon points="150,-20 320,-20 320,300 150,300 160,220 130,170 165,120 135,70"/></clipPath>
+        </defs>
+        <!-- verse A: the heart that breaks on TOD -->
+        <g id="bh" transform="translate(390 300)">
+          <g id="bh-l"><path id="bh-lp" d="M150 270 C 40 190, 0 120, 20 70 C 40 20, 110 10, 150 70 C 190 10, 260 20, 280 70 C 300 120, 260 190, 150 270 Z" clip-path="url(#half-l)" pathLength="100" fill="none" stroke="#9ec5ff" stroke-width="6" filter="url(#glow)"/></g>
+          <g id="bh-r"><path id="bh-rp" d="M150 270 C 40 190, 0 120, 20 70 C 40 20, 110 10, 150 70 C 190 10, 260 20, 280 70 C 300 120, 260 190, 150 270 Z" clip-path="url(#half-r)" pathLength="100" fill="none" stroke="#9ec5ff" stroke-width="6" filter="url(#glow)"/></g>
+        </g>
+        <!-- build: the heart that beats on "pyaar" -->
+        <g id="lh" transform="translate(390 290)"><g id="lh-s"><path id="lh-fill" d="M150 270 C 40 190, 0 120, 20 70 C 40 20, 110 10, 150 70 C 190 10, 260 20, 280 70 C 300 120, 260 190, 150 270 Z" fill="url(#love)" opacity="0"/><path id="lh-p" d="M150 270 C 40 190, 0 120, 20 70 C 40 20, 110 10, 150 70 C 190 10, 260 20, 280 70 C 300 120, 260 190, 150 270 Z" pathLength="100" fill="none" stroke="#ffc2d8" stroke-width="6" filter="url(#glow)"/></g></g>
+      </svg>
+      <div id="ring-a" class="ring"></div><div id="ring-b" class="ring"></div><div id="ring-c" class="ring"></div>
+      <div id="neon-ring" class="neon-ring"></div>
+      <svg id="city" class="layer" width="1080" height="1920" viewBox="0 0 1080 1920">
+        <g fill="#04060d"><rect x="-20" y="1321.75" width="148.31" height="320.25"/><rect x="139.15" y="1362.82" width="170.18" height="279.18"/><rect x="321.52" y="1249.89" width="94.64" height="392.11"/><rect x="428.7" y="1352.65" width="154.95" height="289.35"/><rect x="595.81" y="1429.55" width="185.9" height="212.45"/><rect x="791.06" y="1232.54" width="110.38" height="409.46"/><rect x="909.5" y="1416.88" width="186.01" height="225.12"/></g><g id="windows" fill="#ffcf7a" opacity="0.75"><rect x="-6" y="1343.75" width="12" height="16"/><rect x="98" y="1343.75" width="12" height="16"/><rect x="98" y="1377.75" width="12" height="16"/><rect x="46" y="1513.75" width="12" height="16"/><rect x="-6" y="1547.75" width="12" height="16"/><rect x="-6" y="1615.75" width="12" height="16"/><rect x="98" y="1615.75" width="12" height="16"/><rect x="179.15" y="1384.82" width="12" height="16"/><rect x="205.15" y="1418.82" width="12" height="16"/><rect x="283.15" y="1418.82" width="12" height="16"/><rect x="231.15" y="1452.82" width="12" height="16"/><rect x="205.15" y="1486.82" width="12" height="16"/><rect x="283.15" y="1486.82" width="12" height="16"/><rect x="231.15" y="1520.82" width="12" height="16"/><rect x="153.15" y="1554.82" width="12" height="16"/><rect x="361.52" y="1271.89" width="12" height="16"/><rect x="335.52" y="1305.89" width="12" height="16"/><rect x="361.52" y="1373.89" width="12" height="16"/><rect x="387.52" y="1373.89" width="12" height="16"/><rect x="387.52" y="1509.89" width="12" height="16"/><rect x="494.7" y="1374.65" width="12" height="16"/><rect x="468.7" y="1408.65" width="12" height="16"/><rect x="468.7" y="1442.65" width="12" height="16"/><rect x="494.7" y="1442.65" width="12" height="16"/><rect x="520.7" y="1442.65" width="12" height="16"/><rect x="468.7" y="1476.65" width="12" height="16"/><rect x="494.7" y="1476.65" width="12" height="16"/><rect x="546.7" y="1476.65" width="12" height="16"/><rect x="468.7" y="1510.65" width="12" height="16"/><rect x="520.7" y="1510.65" width="12" height="16"/><rect x="546.7" y="1510.65" width="12" height="16"/><rect x="468.7" y="1544.65" width="12" height="16"/><rect x="442.7" y="1578.65" width="12" height="16"/><rect x="520.7" y="1578.65" width="12" height="16"/><rect x="442.7" y="1612.65" width="12" height="16"/><rect x="468.7" y="1612.65" width="12" height="16"/><rect x="661.81" y="1451.55" width="12" height="16"/><rect x="609.81" y="1519.55" width="12" height="16"/><rect x="609.81" y="1553.55" width="12" height="16"/><rect x="635.81" y="1553.55" width="12" height="16"/><rect x="609.81" y="1587.55" width="12" height="16"/><rect x="857.06" y="1254.54" width="12" height="16"/><rect x="831.06" y="1288.54" width="12" height="16"/><rect x="883.06" y="1288.54" width="12" height="16"/><rect x="805.06" y="1390.54" width="12" height="16"/><rect x="857.06" y="1390.54" width="12" height="16"/><rect x="857.06" y="1424.54" width="12" height="16"/><rect x="805.06" y="1458.54" width="12" height="16"/><rect x="831.06" y="1458.54" width="12" height="16"/><rect x="857.06" y="1492.54" width="12" height="16"/><rect x="831.06" y="1526.54" width="12" height="16"/><rect x="857.06" y="1526.54" width="12" height="16"/><rect x="857.06" y="1560.54" width="12" height="16"/><rect x="831.06" y="1594.54" width="12" height="16"/><rect x="1027.5" y="1438.88" width="12" height="16"/><rect x="923.5" y="1472.88" width="12" height="16"/><rect x="1027.5" y="1472.88" width="12" height="16"/><rect x="923.5" y="1506.88" width="12" height="16"/><rect x="1027.5" y="1506.88" width="12" height="16"/><rect x="1053.5" y="1506.88" width="12" height="16"/><rect x="975.5" y="1574.88" width="12" height="16"/><rect x="1027.5" y="1574.88" width="12" height="16"/></g>
+        <rect id="mem-window" x="836" y="1480" width="26" height="34" fill="#ffd27a" opacity="0"/>
+        <rect x="0" y="1640" width="1080" height="280" fill="url(#street)"/>
+        <defs><linearGradient id="street" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101a33"/><stop offset="1" stop-color="#02030a"/></linearGradient></defs>
+      </svg>
+      <div id="bokeh" class="layer"><i style="left:428.25px;top:231.86px;width:30.41px;height:30.41px;background:radial-gradient(circle, rgba(255,210,122,0.75), rgba(255,210,122,0) 70%)"></i><i style="left:104.83px;top:309.05px;width:81.59px;height:81.59px;background:radial-gradient(circle, rgba(255,120,170,0.75), rgba(255,120,170,0) 70%)"></i><i style="left:570.38px;top:629.24px;width:70.79px;height:70.79px;background:radial-gradient(circle, rgba(140,200,255,0.75), rgba(140,200,255,0) 70%)"></i><i style="left:489.63px;top:378.31px;width:45.09px;height:45.09px;background:radial-gradient(circle, rgba(255,210,122,0.75), rgba(255,210,122,0) 70%)"></i><i style="left:683.05px;top:311.14px;width:31.95px;height:31.95px;background:radial-gradient(circle, rgba(255,120,170,0.75), rgba(255,120,170,0) 70%)"></i><i style="left:360.93px;top:539.6px;width:61.86px;height:61.86px;background:radial-gradient(circle, rgba(140,200,255,0.75), rgba(140,200,255,0) 70%)"></i><i style="left:502.98px;top:377.18px;width:53.16px;height:53.16px;background:radial-gradient(circle, rgba(255,210,122,0.75), rgba(255,210,122,0) 70%)"></i><i style="left:302.8px;top:160.58px;width:60.09px;height:60.09px;background:radial-gradient(circle, rgba(255,120,170,0.75), rgba(255,120,170,0) 70%)"></i><i style="left:215px;top:343.19px;width:34.99px;height:34.99px;background:radial-gradient(circle, rgba(140,200,255,0.75), rgba(140,200,255,0) 70%)"></i><i style="left:919.68px;top:371.35px;width:70.09px;height:70.09px;background:radial-gradient(circle, rgba(255,210,122,0.75), rgba(255,210,122,0) 70%)"></i><i style="left:556.69px;top:567.45px;width:63.9px;height:63.9px;background:radial-gradient(circle, rgba(255,120,170,0.75), rgba(255,120,170,0) 70%)"></i><i style="left:396.13px;top:493.92px;width:89.21px;height:89.21px;background:radial-gradient(circle, rgba(140,200,255,0.75), rgba(140,200,255,0) 70%)"></i><i style="left:748.41px;top:312.67px;width:47.52px;height:47.52px;background:radial-gradient(circle, rgba(255,210,122,0.75), rgba(255,210,122,0) 70%)"></i><i style="left:659.68px;top:199.03px;width:100.87px;height:100.87px;background:radial-gradient(circle, rgba(255,120,170,0.75), rgba(255,120,170,0) 70%)"></i><i style="left:260.86px;top:629.6px;width:110.53px;height:110.53px;background:radial-gradient(circle, rgba(140,200,255,0.75), rgba(140,200,255,0) 70%)"></i><i style="left:785.64px;top:258.33px;width:117.49px;height:117.49px;background:radial-gradient(circle, rgba(255,210,122,0.75), rgba(255,210,122,0) 70%)"></i></div>
+      <svg id="walker" width="240" height="440" viewBox="0 0 240 440">
+        <g id="walker-bob" fill="#03050b" stroke="#7fa6e6" stroke-width="2">
+          <path d="M20 120 Q120 10 220 120 Q170 105 120 120 Q70 105 20 120 Z"/>
+          <line x1="120" y1="40" x2="120" y2="210" stroke="#03050b" stroke-width="6"/>
+          <circle cx="120" cy="160" r="26"/>
+          <path d="M84 196 L156 196 L170 330 L70 330 Z"/>
+          <path d="M88 330 L80 430 L100 430 L112 330 Z"/><path d="M128 330 L140 430 L160 430 L150 330 Z"/>
+        </g>
+      </svg>
+      <div id="ripples" class="layer"><i id="rp0" style="left:210.69px;top:1707.47px"></i><i id="rp1" style="left:579.56px;top:1852.75px"></i><i id="rp2" style="left:423.14px;top:1775.23px"></i><i id="rp3" style="left:743.62px;top:1878.05px"></i><i id="rp4" style="left:522.65px;top:1813.66px"></i><i id="rp5" style="left:748.87px;top:1836px"></i><i id="rp6" style="left:578.88px;top:1747.49px"></i><i id="rp7" style="left:424.16px;top:1803.67px"></i><i id="rp8" style="left:340.83px;top:1704.37px"></i><i id="rp9" style="left:411.31px;top:1728.61px"></i></div>
+
+      <svg id="rain-far" class="rain" width="1080" height="3840" viewBox="0 0 1080 3840" style="opacity:0.45"><g stroke="url(#rain-grad)" stroke-width="1.4" stroke-linecap="round"><line x1="840.91" y1="1392.68" x2="833.81" y2="1437.1"/><line x1="840.91" y1="3312.68" x2="833.81" y2="3357.1"/><line x1="1038.64" y1="939.42" x2="1029.03" y2="999.48"/><line x1="1038.64" y1="2859.42" x2="1029.03" y2="2919.48"/><line x1="499.39" y1="1630.65" x2="489.3" y2="1693.67"/><line x1="499.39" y1="3550.65" x2="489.3" y2="3613.67"/><line x1="726.07" y1="1394.64" x2="715.6" y2="1460.1"/><line x1="726.07" y1="3314.64" x2="715.6" y2="3380.1"/><line x1="120.96" y1="25.04" x2="110.85" y2="88.25"/><line x1="120.96" y1="1945.04" x2="110.85" y2="2008.25"/><line x1="11.72" y1="93.27" x2="0.41" y2="164"/><line x1="11.72" y1="2013.27" x2="0.41" y2="2084"/><line x1="1075.66" y1="1166.7" x2="1069.21" y2="1206.95"/><line x1="1075.66" y1="3086.7" x2="1069.21" y2="3126.95"/><line x1="-15.43" y1="1051.44" x2="-27.21" y2="1125.05"/><line x1="-15.43" y1="2971.44" x2="-27.21" y2="3045.05"/><line x1="832.53" y1="1428.62" x2="824.77" y2="1477.14"/><line x1="832.53" y1="3348.62" x2="824.77" y2="3397.14"/><line x1="41.6" y1="1754.63" x2="35.19" y2="1794.66"/><line x1="41.6" y1="3674.63" x2="35.19" y2="3714.66"/><line x1="619.34" y1="1461.67" x2="608.27" y2="1530.88"/><line x1="619.34" y1="3381.67" x2="608.27" y2="3450.88"/><line x1="1006.49" y1="927.25" x2="995.88" y2="993.55"/><line x1="1006.49" y1="2847.25" x2="995.88" y2="2913.55"/><line x1="803.26" y1="804.85" x2="794.65" y2="858.62"/><line x1="803.26" y1="2724.85" x2="794.65" y2="2778.62"/><line x1="580.8" y1="1900.84" x2="573.95" y2="1943.64"/><line x1="580.8" y1="3820.84" x2="573.95" y2="3863.64"/><line x1="199.13" y1="256.97" x2="187.67" y2="328.61"/><line x1="199.13" y1="2176.97" x2="187.67" y2="2248.61"/><line x1="115.31" y1="537.03" x2="105.62" y2="597.54"/><line x1="115.31" y1="2457.03" x2="105.62" y2="2517.54"/><line x1="513.85" y1="1696.17" x2="505.64" y2="1747.5"/><line x1="513.85" y1="3616.17" x2="505.64" y2="3667.5"/><line x1="53.75" y1="48.12" x2="47.24" y2="88.8"/><line x1="53.75" y1="1968.12" x2="47.24" y2="2008.8"/><line x1="801.12" y1="1837.95" x2="790.37" y2="1905.14"/><line x1="801.12" y1="3757.95" x2="790.37" y2="3825.14"/><line x1="254.86" y1="109.93" x2="246.37" y2="163.03"/><line x1="254.86" y1="2029.93" x2="246.37" y2="2083.03"/><line x1="533.24" y1="1631.79" x2="525.05" y2="1682.94"/><line x1="533.24" y1="3551.79" x2="525.05" y2="3602.94"/><line x1="99.62" y1="1458.83" x2="91.44" y2="1510"/><line x1="99.62" y1="3378.83" x2="91.44" y2="3430"/><line x1="490.2" y1="250.72" x2="479.94" y2="314.85"/><line x1="490.2" y1="2170.72" x2="479.94" y2="2234.85"/><line x1="708.68" y1="386.14" x2="701.15" y2="433.22"/><line x1="708.68" y1="2306.14" x2="701.15" y2="2353.22"/><line x1="263.83" y1="687.91" x2="256.56" y2="733.34"/><line x1="263.83" y1="2607.91" x2="256.56" y2="2653.34"/><line x1="307.18" y1="1590.55" x2="299.63" y2="1637.7"/><line x1="307.18" y1="3510.55" x2="299.63" y2="3557.7"/><line x1="911.25" y1="1678.2" x2="902.31" y2="1734.07"/><line x1="911.25" y1="3598.2" x2="902.31" y2="3654.07"/><line x1="791.41" y1="1320.69" x2="784.72" y2="1362.51"/><line x1="791.41" y1="3240.69" x2="784.72" y2="3282.51"/><line x1="-30.1" y1="1732.32" x2="-36.67" y2="1773.37"/><line x1="-30.1" y1="3652.32" x2="-36.67" y2="3693.37"/><line x1="90.73" y1="1597.05" x2="83.32" y2="1643.39"/><line x1="90.73" y1="3517.05" x2="83.32" y2="3563.39"/><line x1="1060.35" y1="1225.71" x2="1052.37" y2="1275.62"/><line x1="1060.35" y1="3145.71" x2="1052.37" y2="3195.62"/><line x1="89.05" y1="1704.16" x2="80.81" y2="1755.67"/><line x1="89.05" y1="3624.16" x2="80.81" y2="3675.67"/><line x1="96.75" y1="403.28" x2="88.45" y2="455.15"/><line x1="96.75" y1="2323.28" x2="88.45" y2="2375.15"/><line x1="1051.24" y1="491.15" x2="1041.64" y2="551.13"/><line x1="1051.24" y1="2411.15" x2="1041.64" y2="2471.13"/><line x1="211.37" y1="725.78" x2="200.77" y2="792.03"/><line x1="211.37" y1="2645.78" x2="200.77" y2="2712.03"/><line x1="539.39" y1="270.16" x2="528.76" y2="336.58"/><line x1="539.39" y1="2190.16" x2="528.76" y2="2256.58"/><line x1="443.56" y1="1752.89" x2="435.16" y2="1805.37"/><line x1="443.56" y1="3672.89" x2="435.16" y2="3725.37"/><line x1="1101.55" y1="299.47" x2="1091.93" y2="359.62"/><line x1="1101.55" y1="2219.47" x2="1091.93" y2="2279.62"/><line x1="318.23" y1="1052.46" x2="309.89" y2="1104.58"/><line x1="318.23" y1="2972.46" x2="309.89" y2="3024.58"/><line x1="599.37" y1="1259.77" x2="592.78" y2="1300.92"/><line x1="599.37" y1="3179.77" x2="592.78" y2="3220.92"/><line x1="867.65" y1="1124.77" x2="857.16" y2="1190.27"/><line x1="867.65" y1="3044.77" x2="857.16" y2="3110.27"/><line x1="249.99" y1="1498.97" x2="241.18" y2="1554.07"/><line x1="249.99" y1="3418.97" x2="241.18" y2="3474.07"/><line x1="868.22" y1="834.93" x2="857.05" y2="904.73"/><line x1="868.22" y1="2754.93" x2="857.05" y2="2824.73"/><line x1="360.86" y1="1012.82" x2="353.75" y2="1057.23"/><line x1="360.86" y1="2932.82" x2="353.75" y2="2977.23"/><line x1="773.08" y1="1716.13" x2="765.99" y2="1760.4"/><line x1="773.08" y1="3636.13" x2="765.99" y2="3680.4"/><line x1="471.19" y1="1065.49" x2="462.87" y2="1117.45"/><line x1="471.19" y1="2985.49" x2="462.87" y2="3037.45"/><line x1="696.53" y1="1300.52" x2="689.41" y2="1345.02"/><line x1="696.53" y1="3220.52" x2="689.41" y2="3265.02"/><line x1="191.36" y1="1756.09" x2="179.45" y2="1830.53"/><line x1="191.36" y1="3676.09" x2="179.45" y2="3750.53"/><line x1="831.32" y1="1594.22" x2="821.3" y2="1656.87"/><line x1="831.32" y1="3514.22" x2="821.3" y2="3576.87"/><line x1="88.32" y1="184.09" x2="79.33" y2="240.3"/><line x1="88.32" y1="2104.09" x2="79.33" y2="2160.3"/><line x1="327.48" y1="177.07" x2="319.6" y2="226.32"/><line x1="327.48" y1="2097.07" x2="319.6" y2="2146.32"/><line x1="551.31" y1="1318.3" x2="542.53" y2="1373.17"/><line x1="551.31" y1="3238.3" x2="542.53" y2="3293.17"/><line x1="56.81" y1="537.15" x2="48.17" y2="591.19"/><line x1="56.81" y1="2457.15" x2="48.17" y2="2511.19"/><line x1="1085.88" y1="351.22" x2="1075.11" y2="418.52"/><line x1="1085.88" y1="2271.22" x2="1075.11" y2="2338.52"/><line x1="1062.66" y1="304.7" x2="1050.91" y2="378.13"/><line x1="1062.66" y1="2224.7" x2="1050.91" y2="2298.13"/><line x1="314.47" y1="142.03" x2="305.66" y2="197.06"/><line x1="314.47" y1="2062.03" x2="305.66" y2="2117.06"/><line x1="535.25" y1="749.07" x2="523.84" y2="820.41"/><line x1="535.25" y1="2669.07" x2="523.84" y2="2740.41"/><line x1="866.81" y1="1638.9" x2="854.05" y2="1718.64"/><line x1="866.81" y1="3558.9" x2="854.05" y2="3638.64"/><line x1="871.29" y1="1486.98" x2="859.76" y2="1559.04"/><line x1="871.29" y1="3406.98" x2="859.76" y2="3479.04"/><line x1="652.96" y1="242.56" x2="641.9" y2="311.64"/><line x1="652.96" y1="2162.56" x2="641.9" y2="2231.64"/><line x1="537.39" y1="939.76" x2="529.44" y2="989.46"/><line x1="537.39" y1="2859.76" x2="529.44" y2="2909.46"/><line x1="443.33" y1="90.65" x2="432.27" y2="159.74"/><line x1="443.33" y1="2010.65" x2="432.27" y2="2079.74"/><line x1="413.18" y1="271.36" x2="403.17" y2="333.96"/><line x1="413.18" y1="2191.36" x2="403.17" y2="2253.96"/><line x1="603.56" y1="43.47" x2="594.16" y2="102.19"/><line x1="603.56" y1="1963.47" x2="594.16" y2="2022.19"/><line x1="706.19" y1="1018.58" x2="695.93" y2="1082.65"/><line x1="706.19" y1="2938.58" x2="695.93" y2="3002.65"/><line x1="-14.64" y1="899.35" x2="-26.2" y2="971.58"/><line x1="-14.64" y1="2819.35" x2="-26.2" y2="2891.58"/><line x1="959.53" y1="1709.13" x2="952.14" y2="1755.3"/><line x1="959.53" y1="3629.13" x2="952.14" y2="3675.3"/><line x1="226.8" y1="1019.2" x2="218.25" y2="1072.64"/><line x1="226.8" y1="2939.2" x2="218.25" y2="2992.64"/><line x1="1100.13" y1="572.75" x2="1093.19" y2="616.12"/><line x1="1100.13" y1="2492.75" x2="1093.19" y2="2536.12"/><line x1="145.64" y1="1136.98" x2="139.04" y2="1178.22"/><line x1="145.64" y1="3056.98" x2="139.04" y2="3098.22"/><line x1="1051.93" y1="1544.61" x2="1042.32" y2="1604.7"/><line x1="1051.93" y1="3464.61" x2="1042.32" y2="3524.7"/><line x1="425.37" y1="314.51" x2="413.73" y2="387.26"/><line x1="425.37" y1="2234.51" x2="413.73" y2="2307.26"/><line x1="210.47" y1="1660.09" x2="198.79" y2="1733.12"/><line x1="210.47" y1="3580.09" x2="198.79" y2="3653.12"/><line x1="735.61" y1="1886.2" x2="729.16" y2="1926.48"/><line x1="735.61" y1="3806.2" x2="729.16" y2="3846.48"/><line x1="214.86" y1="1443.85" x2="202.31" y2="1522.31"/><line x1="214.86" y1="3363.85" x2="202.31" y2="3442.31"/><line x1="583.48" y1="1590.69" x2="576.26" y2="1635.8"/><line x1="583.48" y1="3510.69" x2="576.26" y2="3555.8"/><line x1="285.31" y1="46.08" x2="274.43" y2="114.07"/><line x1="285.31" y1="1966.08" x2="274.43" y2="2034.07"/><line x1="421.12" y1="663.84" x2="413.94" y2="708.71"/><line x1="421.12" y1="2583.84" x2="413.94" y2="2628.71"/><line x1="631.97" y1="1312.59" x2="624.3" y2="1360.57"/><line x1="631.97" y1="3232.59" x2="624.3" y2="3280.57"/><line x1="203.69" y1="28.79" x2="192.89" y2="96.26"/><line x1="203.69" y1="1948.79" x2="192.89" y2="2016.26"/><line x1="-11.82" y1="1335.3" x2="-19.48" y2="1383.13"/><line x1="-11.82" y1="3255.3" x2="-19.48" y2="3303.13"/><line x1="222.04" y1="1906.25" x2="213.57" y2="1959.2"/><line x1="222.04" y1="3826.25" x2="213.57" y2="3879.2"/><line x1="351.53" y1="1553.66" x2="339.45" y2="1629.17"/><line x1="351.53" y1="3473.66" x2="339.45" y2="3549.17"/><line x1="392.8" y1="1579.6" x2="386.39" y2="1619.66"/><line x1="392.8" y1="3499.6" x2="386.39" y2="3539.66"/><line x1="554.12" y1="1007.22" x2="545.14" y2="1063.38"/><line x1="554.12" y1="2927.22" x2="545.14" y2="2983.38"/><line x1="914.78" y1="1206.53" x2="904.06" y2="1273.52"/><line x1="914.78" y1="3126.53" x2="904.06" y2="3193.52"/><line x1="201.25" y1="593.72" x2="189.33" y2="668.21"/><line x1="201.25" y1="2513.72" x2="189.33" y2="2588.21"/><line x1="163.31" y1="710.65" x2="156.78" y2="751.43"/><line x1="163.31" y1="2630.65" x2="156.78" y2="2671.43"/><line x1="-19.06" y1="326.47" x2="-27.98" y2="382.22"/><line x1="-19.06" y1="2246.47" x2="-27.98" y2="2302.22"/><line x1="71.86" y1="1233.62" x2="59.59" y2="1310.34"/><line x1="71.86" y1="3153.62" x2="59.59" y2="3230.34"/><line x1="867.9" y1="369.43" x2="857.17" y2="436.46"/><line x1="867.9" y1="2289.43" x2="857.17" y2="2356.46"/><line x1="512.08" y1="739.89" x2="503.51" y2="793.43"/><line x1="512.08" y1="2659.89" x2="503.51" y2="2713.43"/><line x1="828.42" y1="17.33" x2="818.55" y2="79.06"/><line x1="828.42" y1="1937.33" x2="818.55" y2="1999.06"/><line x1="667.57" y1="623.28" x2="657.71" y2="684.92"/><line x1="667.57" y1="2543.28" x2="657.71" y2="2604.92"/><line x1="1111.98" y1="302.93" x2="1101.01" y2="371.46"/><line x1="1111.98" y1="2222.93" x2="1101.01" y2="2291.46"/><line x1="32.72" y1="46.44" x2="20.74" y2="121.3"/><line x1="32.72" y1="1966.44" x2="20.74" y2="2041.3"/><line x1="853.55" y1="472.72" x2="843.24" y2="537.14"/><line x1="853.55" y1="2392.72" x2="843.24" y2="2457.14"/><line x1="993.67" y1="1290.97" x2="986.81" y2="1333.83"/><line x1="993.67" y1="3210.97" x2="986.81" y2="3253.83"/><line x1="122.73" y1="1096.72" x2="114.45" y2="1148.42"/><line x1="122.73" y1="3016.72" x2="114.45" y2="3068.42"/><line x1="333.24" y1="408.1" x2="321.52" y2="481.33"/><line x1="333.24" y1="2328.1" x2="321.52" y2="2401.33"/><line x1="904.18" y1="1267.51" x2="893.98" y2="1331.26"/><line x1="904.18" y1="3187.51" x2="893.98" y2="3251.26"/><line x1="824.42" y1="1376.51" x2="814.25" y2="1440.08"/><line x1="824.42" y1="3296.51" x2="814.25" y2="3360.08"/><line x1="233.85" y1="1757.93" x2="224.75" y2="1814.81"/><line x1="233.85" y1="3677.93" x2="224.75" y2="3734.81"/><line x1="885.57" y1="115.76" x2="878.3" y2="161.23"/><line x1="885.57" y1="2035.76" x2="878.3" y2="2081.23"/><line x1="1069.33" y1="906.23" x2="1058.59" y2="973.4"/><line x1="1069.33" y1="2826.23" x2="1058.59" y2="2893.4"/><line x1="64.78" y1="1030.77" x2="53.99" y2="1098.18"/><line x1="64.78" y1="2950.77" x2="53.99" y2="3018.18"/><line x1="615.22" y1="621.96" x2="607.94" y2="667.49"/><line x1="615.22" y1="2541.96" x2="607.94" y2="2587.49"/><line x1="988.56" y1="274.68" x2="978.21" y2="339.35"/><line x1="988.56" y1="2194.68" x2="978.21" y2="2259.35"/><line x1="38.7" y1="135.1" x2="27.03" y2="208.04"/><line x1="38.7" y1="2055.1" x2="27.03" y2="2128.04"/><line x1="630.97" y1="734.07" x2="622.26" y2="788.47"/><line x1="630.97" y1="2654.07" x2="622.26" y2="2708.47"/><line x1="-9.09" y1="105.46" x2="-19.29" y2="169.2"/><line x1="-9.09" y1="2025.46" x2="-19.29" y2="2089.2"/><line x1="860.84" y1="1342.68" x2="850.64" y2="1406.44"/><line x1="860.84" y1="3262.68" x2="850.64" y2="3326.44"/><line x1="1119.24" y1="1108.54" x2="1107.94" y2="1179.16"/><line x1="1119.24" y1="3028.54" x2="1107.94" y2="3099.16"/><line x1="187.41" y1="1116.56" x2="177.24" y2="1180.08"/><line x1="187.41" y1="3036.56" x2="177.24" y2="3100.08"/><line x1="768.82" y1="38.74" x2="760.39" y2="91.44"/><line x1="768.82" y1="1958.74" x2="760.39" y2="2011.44"/><line x1="75.33" y1="75.17" x2="64.22" y2="144.6"/><line x1="75.33" y1="1995.17" x2="64.22" y2="2064.6"/><line x1="331.65" y1="939.9" x2="321.94" y2="1000.58"/><line x1="331.65" y1="2859.9" x2="321.94" y2="2920.58"/><line x1="879.1" y1="290.46" x2="869.28" y2="351.84"/><line x1="879.1" y1="2210.46" x2="869.28" y2="2271.84"/><line x1="182.26" y1="1387.53" x2="173.8" y2="1440.39"/><line x1="182.26" y1="3307.53" x2="173.8" y2="3360.39"/><line x1="101.79" y1="1367.05" x2="93.71" y2="1417.58"/><line x1="101.79" y1="3287.05" x2="93.71" y2="3337.58"/></g></svg>
+      <svg id="rain-mid" class="rain" width="1080" height="3840" viewBox="0 0 1080 3840" style="opacity:0.6"><g stroke="url(#rain-grad)" stroke-width="2" stroke-linecap="round"><line x1="744.67" y1="1686.76" x2="727.46" y2="1794.3"/><line x1="744.67" y1="3606.76" x2="727.46" y2="3714.3"/><line x1="1033.53" y1="544.16" x2="1015.97" y2="653.88"/><line x1="1033.53" y1="2464.16" x2="1015.97" y2="2573.88"/><line x1="358.74" y1="414.07" x2="338.2" y2="542.46"/><line x1="358.74" y1="2334.07" x2="338.2" y2="2462.46"/><line x1="319.1" y1="441.49" x2="299.37" y2="564.8"/><line x1="319.1" y1="2361.49" x2="299.37" y2="2484.8"/><line x1="739.73" y1="1700.4" x2="721.21" y2="1816.17"/><line x1="739.73" y1="3620.4" x2="721.21" y2="3736.17"/><line x1="641.16" y1="248.15" x2="627.95" y2="330.75"/><line x1="641.16" y1="2168.15" x2="627.95" y2="2250.75"/><line x1="1086.41" y1="1807.66" x2="1067.48" y2="1925.94"/><line x1="1086.41" y1="3727.66" x2="1067.48" y2="3845.94"/><line x1="753.67" y1="755.66" x2="741.73" y2="830.34"/><line x1="753.67" y1="2675.66" x2="741.73" y2="2750.34"/><line x1="954.11" y1="949.84" x2="938.84" y2="1045.31"/><line x1="954.11" y1="2869.84" x2="938.84" y2="2965.31"/><line x1="978.52" y1="1062.96" x2="959.87" y2="1179.54"/><line x1="978.52" y1="2982.96" x2="959.87" y2="3099.54"/><line x1="703.24" y1="1074.56" x2="685.47" y2="1185.64"/><line x1="703.24" y1="2994.56" x2="685.47" y2="3105.64"/><line x1="315.79" y1="993.18" x2="299.64" y2="1094.13"/><line x1="315.79" y1="2913.18" x2="299.64" y2="3014.13"/><line x1="605.16" y1="1570.07" x2="586.26" y2="1688.24"/><line x1="605.16" y1="3490.07" x2="586.26" y2="3608.24"/><line x1="273.02" y1="1498.77" x2="252.27" y2="1628.49"/><line x1="273.02" y1="3418.77" x2="252.27" y2="3548.49"/><line x1="149.51" y1="237.17" x2="138.1" y2="308.51"/><line x1="149.51" y1="2157.17" x2="138.1" y2="2228.51"/><line x1="840.16" y1="193.58" x2="820.66" y2="315.45"/><line x1="840.16" y1="2113.58" x2="820.66" y2="2235.45"/><line x1="213.49" y1="724.82" x2="201.19" y2="801.73"/><line x1="213.49" y1="2644.82" x2="201.19" y2="2721.73"/><line x1="583.53" y1="197.14" x2="567.19" y2="299.29"/><line x1="583.53" y1="2117.14" x2="567.19" y2="2219.29"/><line x1="798.7" y1="412.75" x2="778.63" y2="538.19"/><line x1="798.7" y1="2332.75" x2="778.63" y2="2458.19"/><line x1="392.51" y1="1428.62" x2="379.52" y2="1509.8"/><line x1="392.51" y1="3348.62" x2="379.52" y2="3429.8"/><line x1="897.95" y1="233.58" x2="877.69" y2="360.25"/><line x1="897.95" y1="2153.58" x2="877.69" y2="2280.25"/><line x1="65.78" y1="144.38" x2="45.82" y2="269.17"/><line x1="65.78" y1="2064.38" x2="45.82" y2="2189.17"/><line x1="-42.76" y1="1721.38" x2="-58.54" y2="1819.97"/><line x1="-42.76" y1="3641.38" x2="-58.54" y2="3739.97"/><line x1="898.55" y1="675.37" x2="881.22" y2="783.71"/><line x1="898.55" y1="2595.37" x2="881.22" y2="2703.71"/><line x1="150.24" y1="293.08" x2="135.35" y2="386.11"/><line x1="150.24" y1="2213.08" x2="135.35" y2="2306.11"/><line x1="546.63" y1="1666.97" x2="527.35" y2="1787.45"/><line x1="546.63" y1="3586.97" x2="527.35" y2="3707.45"/><line x1="18.37" y1="1133.34" x2="1.61" y2="1238.09"/><line x1="18.37" y1="3053.34" x2="1.61" y2="3158.09"/><line x1="-12.9" y1="1776.34" x2="-26.95" y2="1864.14"/><line x1="-12.9" y1="3696.34" x2="-26.95" y2="3784.14"/><line x1="811.82" y1="783.07" x2="800.29" y2="855.17"/><line x1="811.82" y1="2703.07" x2="800.29" y2="2775.17"/><line x1="446.31" y1="1338.73" x2="433.99" y2="1415.76"/><line x1="446.31" y1="3258.73" x2="433.99" y2="3335.76"/><line x1="350.44" y1="465.9" x2="329.7" y2="595.53"/><line x1="350.44" y1="2385.9" x2="329.7" y2="2515.53"/><line x1="953.7" y1="936.31" x2="940.45" y2="1019.18"/><line x1="953.7" y1="2856.31" x2="940.45" y2="2939.18"/><line x1="711.17" y1="1486.57" x2="698.49" y2="1565.87"/><line x1="711.17" y1="3406.57" x2="698.49" y2="3485.87"/><line x1="22.68" y1="969.97" x2="8.95" y2="1055.79"/><line x1="22.68" y1="2889.97" x2="8.95" y2="2975.79"/><line x1="294.94" y1="739.4" x2="278.57" y2="841.69"/><line x1="294.94" y1="2659.4" x2="278.57" y2="2761.69"/><line x1="706.49" y1="1806.21" x2="694.46" y2="1881.44"/><line x1="706.49" y1="3726.21" x2="694.46" y2="3801.44"/><line x1="333.96" y1="714.38" x2="317.96" y2="814.35"/><line x1="333.96" y1="2634.38" x2="317.96" y2="2734.35"/><line x1="186.5" y1="608.47" x2="171.25" y2="703.81"/><line x1="186.5" y1="2528.47" x2="171.25" y2="2623.81"/><line x1="644.58" y1="1822.84" x2="627.71" y2="1928.31"/><line x1="644.58" y1="3742.84" x2="627.71" y2="3848.31"/><line x1="810.75" y1="1723.7" x2="798.39" y2="1800.92"/><line x1="810.75" y1="3643.7" x2="798.39" y2="3720.92"/><line x1="114.1" y1="1904.08" x2="96.57" y2="2013.66"/><line x1="114.1" y1="3824.08" x2="96.57" y2="3933.66"/><line x1="31.96" y1="1802.27" x2="18.58" y2="1885.92"/><line x1="31.96" y1="3722.27" x2="18.58" y2="3805.92"/><line x1="706.81" y1="1818.67" x2="692.39" y2="1908.75"/><line x1="706.81" y1="3738.67" x2="692.39" y2="3828.75"/><line x1="903.75" y1="1520.76" x2="883.28" y2="1648.7"/><line x1="903.75" y1="3440.76" x2="883.28" y2="3568.7"/><line x1="528.48" y1="1763.32" x2="508.27" y2="1889.66"/><line x1="528.48" y1="3683.32" x2="508.27" y2="3809.66"/><line x1="881.27" y1="1774.47" x2="863.88" y2="1883.15"/><line x1="881.27" y1="3694.47" x2="863.88" y2="3803.15"/><line x1="152.89" y1="717.11" x2="137.83" y2="811.27"/><line x1="152.89" y1="2637.11" x2="137.83" y2="2731.27"/><line x1="126.51" y1="1548.06" x2="107.3" y2="1668.17"/><line x1="126.51" y1="3468.06" x2="107.3" y2="3588.17"/><line x1="773.14" y1="1207.51" x2="761.3" y2="1281.5"/><line x1="773.14" y1="3127.51" x2="761.3" y2="3201.5"/><line x1="157.59" y1="1879.77" x2="146.28" y2="1950.43"/><line x1="157.59" y1="3799.77" x2="146.28" y2="3870.43"/><line x1="988.13" y1="1809.76" x2="968.7" y2="1931.23"/><line x1="988.13" y1="3729.76" x2="968.7" y2="3851.23"/><line x1="653.9" y1="806.33" x2="641.27" y2="885.26"/><line x1="653.9" y1="2726.33" x2="641.27" y2="2805.26"/><line x1="353.69" y1="181.91" x2="339.66" y2="269.57"/><line x1="353.69" y1="2101.91" x2="339.66" y2="2189.57"/><line x1="-4.7" y1="433" x2="-23.18" y2="548.47"/><line x1="-4.7" y1="2353" x2="-23.18" y2="2468.47"/><line x1="553.28" y1="992.63" x2="535.63" y2="1102.88"/><line x1="553.28" y1="2912.63" x2="535.63" y2="3022.88"/><line x1="619.74" y1="1194.42" x2="605.36" y2="1284.3"/><line x1="619.74" y1="3114.42" x2="605.36" y2="3204.3"/><line x1="-42.13" y1="1298.06" x2="-59.81" y2="1408.58"/><line x1="-42.13" y1="3218.06" x2="-59.81" y2="3328.58"/><line x1="331.6" y1="1919.43" x2="315.06" y2="2022.76"/><line x1="331.6" y1="3839.43" x2="315.06" y2="3942.76"/><line x1="982.62" y1="648.47" x2="970.24" y2="725.82"/><line x1="982.62" y1="2568.47" x2="970.24" y2="2645.82"/><line x1="608.5" y1="164.42" x2="591.43" y2="271.07"/><line x1="608.5" y1="2084.42" x2="591.43" y2="2191.07"/><line x1="633" y1="1614.62" x2="616.34" y2="1718.77"/><line x1="633" y1="3534.62" x2="616.34" y2="3638.77"/><line x1="798.59" y1="197.02" x2="779.15" y2="318.51"/><line x1="798.59" y1="2117.02" x2="779.15" y2="2238.51"/><line x1="658.99" y1="798.59" x2="640.12" y2="916.53"/><line x1="658.99" y1="2718.59" x2="640.12" y2="2836.53"/><line x1="980.01" y1="1633.53" x2="959.86" y2="1759.5"/><line x1="980.01" y1="3553.53" x2="959.86" y2="3679.5"/><line x1="586.13" y1="372.55" x2="568.47" y2="482.87"/><line x1="586.13" y1="2292.55" x2="568.47" y2="2402.87"/><line x1="629.86" y1="1300.52" x2="617.81" y2="1375.84"/><line x1="629.86" y1="3220.52" x2="617.81" y2="3295.84"/><line x1="761.04" y1="1333.96" x2="748.84" y2="1410.26"/><line x1="761.04" y1="3253.96" x2="748.84" y2="3330.26"/><line x1="628.95" y1="602.88" x2="614.41" y2="693.79"/><line x1="628.95" y1="2522.88" x2="614.41" y2="2613.79"/><line x1="1019.71" y1="1054.65" x2="1007.38" y2="1131.74"/><line x1="1019.71" y1="2974.65" x2="1007.38" y2="3051.74"/><line x1="250.68" y1="257.43" x2="230.41" y2="384.11"/><line x1="250.68" y1="2177.43" x2="230.41" y2="2304.11"/><line x1="113.05" y1="1615.72" x2="97.38" y2="1713.66"/><line x1="113.05" y1="3535.72" x2="97.38" y2="3633.66"/><line x1="995.46" y1="1093.15" x2="979.6" y2="1192.24"/><line x1="995.46" y1="3013.15" x2="979.6" y2="3112.24"/><line x1="850.65" y1="59.59" x2="835.15" y2="156.51"/><line x1="850.65" y1="1979.59" x2="835.15" y2="2076.51"/><line x1="255.72" y1="1525.87" x2="239.14" y2="1629.5"/><line x1="255.72" y1="3445.87" x2="239.14" y2="3549.5"/><line x1="222.58" y1="1495.06" x2="205.25" y2="1603.34"/><line x1="222.58" y1="3415.06" x2="205.25" y2="3523.34"/><line x1="558.6" y1="767.17" x2="538.21" y2="894.61"/><line x1="558.6" y1="2687.17" x2="538.21" y2="2814.61"/><line x1="575.47" y1="840.15" x2="559.5" y2="939.92"/><line x1="575.47" y1="2760.15" x2="559.5" y2="2859.92"/><line x1="853.66" y1="344.29" x2="837.55" y2="444.97"/><line x1="853.66" y1="2264.29" x2="837.55" y2="2364.97"/><line x1="206.39" y1="602.5" x2="187.47" y2="720.74"/><line x1="206.39" y1="2522.5" x2="187.47" y2="2640.74"/><line x1="739.19" y1="889.28" x2="719.97" y2="1009.44"/><line x1="739.19" y1="2809.28" x2="719.97" y2="2929.44"/></g></svg>
+      <svg id="rain-near" class="rain" width="1080" height="3840" viewBox="0 0 1080 3840" style="opacity:0"><g stroke="url(#rain-grad)" stroke-width="3" stroke-linecap="round"><line x1="439.42" y1="675.94" x2="414.05" y2="834.51"/><line x1="439.42" y1="2595.94" x2="414.05" y2="2754.51"/><line x1="432.34" y1="203.1" x2="401.74" y2="394.36"/><line x1="432.34" y1="2123.1" x2="401.74" y2="2314.36"/><line x1="539.79" y1="916.5" x2="515.85" y2="1066.11"/><line x1="539.79" y1="2836.5" x2="515.85" y2="2986.11"/><line x1="773.52" y1="911.65" x2="747.66" y2="1073.22"/><line x1="773.52" y1="2831.65" x2="747.66" y2="2993.22"/><line x1="782.47" y1="1410.48" x2="752.13" y2="1600.12"/><line x1="782.47" y1="3330.48" x2="752.13" y2="3520.12"/><line x1="453.94" y1="48.1" x2="422.58" y2="244.12"/><line x1="453.94" y1="1968.1" x2="422.58" y2="2164.12"/><line x1="639.79" y1="821.46" x2="612.39" y2="992.68"/><line x1="639.79" y1="2741.46" x2="612.39" y2="2912.68"/><line x1="714.52" y1="817.41" x2="687.21" y2="988.13"/><line x1="714.52" y1="2737.41" x2="687.21" y2="2908.13"/><line x1="929.74" y1="1882.63" x2="900.56" y2="2065.01"/><line x1="929.74" y1="3802.63" x2="900.56" y2="3985.01"/><line x1="583.88" y1="505.89" x2="564.3" y2="628.28"/><line x1="583.88" y1="2425.89" x2="564.3" y2="2548.28"/><line x1="367.44" y1="65.14" x2="338.15" y2="248.18"/><line x1="367.44" y1="1985.14" x2="338.15" y2="2168.18"/><line x1="152.09" y1="270.75" x2="122.57" y2="455.25"/><line x1="152.09" y1="2190.75" x2="122.57" y2="2375.25"/><line x1="369.48" y1="1302.45" x2="337.54" y2="1502.08"/><line x1="369.48" y1="3222.45" x2="337.54" y2="3422.08"/><line x1="112.77" y1="181.05" x2="83.72" y2="362.61"/><line x1="112.77" y1="2101.05" x2="83.72" y2="2282.61"/><line x1="489.52" y1="945.38" x2="460.11" y2="1129.21"/><line x1="489.52" y1="2865.38" x2="460.11" y2="3049.21"/><line x1="598.88" y1="1383.77" x2="574.14" y2="1538.36"/><line x1="598.88" y1="3303.77" x2="574.14" y2="3458.36"/><line x1="356.13" y1="1061.33" x2="325.62" y2="1252"/><line x1="356.13" y1="2981.33" x2="325.62" y2="3172"/><line x1="785.34" y1="1555.25" x2="755.49" y2="1741.78"/><line x1="785.34" y1="3475.25" x2="755.49" y2="3661.78"/><line x1="975.05" y1="1136.25" x2="952.02" y2="1280.19"/><line x1="975.05" y1="3056.25" x2="952.02" y2="3200.19"/><line x1="903.34" y1="1270.31" x2="874.03" y2="1453.49"/><line x1="903.34" y1="3190.31" x2="874.03" y2="3373.49"/><line x1="831.52" y1="626.61" x2="802.73" y2="806.53"/><line x1="831.52" y1="2546.61" x2="802.73" y2="2726.53"/><line x1="545.45" y1="418.23" x2="518.29" y2="587.97"/><line x1="545.45" y1="2338.23" x2="518.29" y2="2507.97"/><line x1="1016.79" y1="923.57" x2="991.67" y2="1080.53"/><line x1="1016.79" y1="2843.57" x2="991.67" y2="3000.53"/><line x1="126.51" y1="1356.58" x2="105.89" y2="1485.44"/><line x1="126.51" y1="3276.58" x2="105.89" y2="3405.44"/><line x1="831.86" y1="930.51" x2="807.05" y2="1085.62"/><line x1="831.86" y1="2850.51" x2="807.05" y2="3005.62"/><line x1="1041.22" y1="440.69" x2="1012.55" y2="619.85"/><line x1="1041.22" y1="2360.69" x2="1012.55" y2="2539.85"/><line x1="243.16" y1="99.76" x2="219.1" y2="250.12"/><line x1="243.16" y1="2019.76" x2="219.1" y2="2170.12"/><line x1="194" y1="1378.75" x2="168.77" y2="1536.44"/><line x1="194" y1="3298.75" x2="168.77" y2="3456.44"/><line x1="223.38" y1="343.45" x2="201.19" y2="482.12"/><line x1="223.38" y1="2263.45" x2="201.19" y2="2402.12"/><line x1="109.39" y1="898.95" x2="88.31" y2="1030.66"/><line x1="109.39" y1="2818.95" x2="88.31" y2="2950.66"/><line x1="880.85" y1="568.12" x2="853.87" y2="736.71"/><line x1="880.85" y1="2488.12" x2="853.87" y2="2656.71"/><line x1="929.95" y1="237.31" x2="902.98" y2="405.88"/><line x1="929.95" y1="2157.31" x2="902.98" y2="2325.88"/><line x1="904.4" y1="1441.74" x2="881.03" y2="1587.82"/><line x1="904.4" y1="3361.74" x2="881.03" y2="3507.82"/><line x1="932.89" y1="121.58" x2="910.06" y2="264.27"/><line x1="932.89" y1="2041.58" x2="910.06" y2="2184.27"/></g></svg>
+      </div>
+      <div id="flash"></div>
+      <div id="title" class="clip title" data-start="0" data-duration="1.3" data-track-index="1">
+        <div id="title-in"><div class="t-big"><span id="tc0">B</span><span id="tc1">A</span><span id="tc2">R</span><span id="tc3">S</span><span id="tc4">A</span><span id="tc5">A</span><span id="tc6">T</span></div><div class="t-band">Banjaare</div></div>
+      </div>
+      <div id="end" class="clip title" data-start="39.8" data-duration="3.29" data-track-index="2">
+        <div id="end-in"><div class="t-big">BARSAAT</div><div class="t-band">Banjaare</div></div>
+      </div>
+      <div id="l1" class="clip grp th-blue st-drift" data-start="1.1" data-duration="3.4" data-track-index="3" data-track-kind="captions">
+        <div id="l1-bump" class="bump"><div id="l1-in" class="inner"><div class="row f-si" style="font-size:100px"><span id="l1-w0" class="w ">Chhod</span> <span id="l1-w1" class="w ">ke</span> <span id="l1-w2" class="w ">na</span></div><div class="row f-si" style="font-size:100px"><span id="l1-w3" class="w ">chal</span> <span id="l1-w4" class="w ">padiya</span> <span id="l1-w5" class="w w-glow">tu</span></div><div id="l1-dev" class="dev" lang="hi">छोड़ के ना चल पड़िया तू</div></div></div>
+      </div>
+      <div id="l2" class="clip grp th-blue st-drift" data-start="4.5" data-duration="3.45" data-track-index="3" data-track-kind="captions">
+        <div id="l2-bump" class="bump"><div id="l2-in" class="inner"><div class="row f-anton" style="font-size:170px"><span id="l2-w0" class="w w-crack" data-layout-allow-occlusion data-layout-allow-overlap><span id="l2-w0a" class="half half-a">TOD</span><span id="l2-w0b" class="half half-b">TOD</span></span></div><div class="row f-si" style="font-size:86px"><span id="l2-w1" class="w ">ke</span> <span id="l2-w2" class="w ">na</span> <span id="l2-w3" class="w ">chal</span></div><div class="row f-si" style="font-size:86px"><span id="l2-w4" class="w ">padiya</span> <span id="l2-w5" class="w w-glow">tu</span></div><div id="l2-dev" class="dev" lang="hi">तोड़ के ना चल पड़िया तू</div></div></div>
+      </div>
+      <div id="l3" class="clip grp th-night st-rise" data-start="7.95" data-duration="3.66" data-track-index="3" data-track-kind="captions">
+        <div id="l3-bump" class="bump"><div id="l3-in" class="inner"><div class="row f-serif" style="font-size:104px"><span id="l3-w0" class="w ">Ban</span> <span id="l3-w1" class="w w-ink">kaali</span></div><div class="row f-serif" style="font-size:104px"><span id="l3-w2" class="w w-ink">raat</span></div><div class="row f-si" style="font-size:108px"><span id="l3-w3" class="w ">chhaavegi</span></div><div id="l3-dev" class="dev" lang="hi">बन काली रात छावेगी</div></div></div>
+      </div>
+      <div id="l4" class="clip grp th-night st-memory" data-start="11.61" data-duration="3.19" data-track-index="3" data-track-kind="captions">
+        <div id="l4-bump" class="bump"><div id="l4-in" class="inner"><div class="row f-serif" style="font-size:76px"><span id="l4-w0" class="w ">Tanne</span> <span id="l4-w1" class="w ">meri</span></div><div class="row f-script" style="font-size:176px"><span id="l4-w2" class="w w-neon">yaad</span></div><div class="row f-script" style="font-size:110px"><span id="l4-w3" class="w w-neon2">aavegi</span></div><div id="l4-dev" class="dev" lang="hi">तन्ने मेरी याद आवेगी</div></div></div>
+      </div>
+      <div id="l5" class="clip grp th-rose st-heart" data-start="14.8" data-duration="3.85" data-track-index="3" data-track-kind="captions">
+        <div id="l5-bump" class="bump"><div id="l5-in" class="inner"><div class="row f-serif" style="font-size:72px"><span id="l5-w0" class="w ">Ke</span></div><div class="row f-dance" style="font-size:190px"><span id="l5-w1" class="w w-pink">pyaar</span></div><div class="row f-serif" style="font-size:80px"><span id="l5-w2" class="w ">isa</span> <span id="l5-w3" class="w ">milna</span> <span id="l5-w4" class="w w-shake">nahi</span></div><div id="l5-dev" class="dev" lang="hi">के प्यार इसा मिलना नहीं</div></div></div>
+      </div>
+      <div id="l6" class="clip grp th-rose st-stamp" data-start="18.65" data-duration="3.57" data-track-index="3" data-track-kind="captions">
+        <div id="l6-bump" class="bump"><div id="l6-in" class="inner"><div class="row f-anton" style="font-size:124px"><span id="l6-w0" class="w ">KAUN</span></div><div class="row f-anton" style="font-size:124px"><span id="l6-w1" class="w ">MERE</span> <span id="l6-w2" class="w ">JISA</span></div><div class="row f-anton" style="font-size:124px"><span id="l6-w3" class="w w-mag">CHAAVEGI?</span></div><div id="l6-dev" class="dev" lang="hi">कौन मेरे जिसा चावेगी</div></div></div>
+      </div>
+      <div id="l7" class="clip grp th-storm st-slam" data-start="22.22" data-duration="3.5" data-track-index="3" data-track-kind="captions">
+        <div id="l7-bump" class="bump"><div id="l7-in" class="inner"><div class="row f-anton" style="font-size:120px"><span id="l7-w0" class="w ">CHHOD</span> <span id="l7-w1" class="w ">KE</span> <span id="l7-w2" class="w ">NA</span></div><div class="row f-anton" style="font-size:120px"><span id="l7-w3" class="w ">CHAAL</span> <span id="l7-w4" class="w ">PADIYA</span></div><div class="row f-anton" style="font-size:160px"><span id="l7-w5" class="w w-cy">TU</span></div><div id="l7-dev" class="dev" lang="hi">छोड़ के ना चल पड़िया तू</div></div></div>
+      </div>
+      <div id="l8" class="clip grp th-storm st-chorus-mem" data-start="25.72" data-duration="2.86" data-track-index="3" data-track-kind="captions">
+        <div id="l8-bump" class="bump"><div id="l8-in" class="inner"><div class="row f-anton" style="font-size:92px"><span id="l8-w0" class="w ">TANNE</span> <span id="l8-w1" class="w ">MERI</span></div><div class="row f-script" style="font-size:176px"><span id="l8-w2" class="w w-neon">yaad</span></div><div class="row f-script" style="font-size:110px"><span id="l8-w3" class="w w-neon2">aavegi</span></div><div id="l8-dev" class="dev" lang="hi">तन्ने मेरी याद आवेगी</div></div></div>
+      </div>
+      <div id="l9" class="clip grp th-storm st-echo" data-start="28.58" data-duration="4.15" data-track-index="3" data-track-kind="captions">
+        <div id="l9-bump" class="bump"><div id="l9-in" class="inner"><div class="row f-anton" style="font-size:88px"><span id="l9-w0" class="w ">KE</span> <span id="l9-w1" class="w ">TANNE</span> <span id="l9-w2" class="w ">MERI</span></div><div class="row f-script" style="font-size:176px"><span id="l9-w3" class="w w-neon w-echo" data-layout-allow-occlusion data-layout-allow-overlap><span id="l9-w3e1" class="echo" aria-hidden="true">yaad</span><span id="l9-w3e2" class="echo" aria-hidden="true">yaad</span><span class="core">yaad</span></span></div><div class="row f-script" style="font-size:110px"><span id="l9-w4" class="w w-neon2">aavegi</span></div><div id="l9-dev" class="dev" lang="hi">के तन्ने मेरी याद आवेगी</div></div></div>
+      </div>
+      <div id="l10" class="clip grp th-warm st-chorus-mem" data-start="32.73" data-duration="3.63" data-track-index="3" data-track-kind="captions">
+        <div id="l10-bump" class="bump"><div id="l10-in" class="inner"><div class="row f-anton" style="font-size:92px"><span id="l10-w0" class="w ">TANNE</span> <span id="l10-w1" class="w ">MERI</span></div><div class="row f-script" style="font-size:176px"><span id="l10-w2" class="w w-neon">yaad</span></div><div class="row f-script" style="font-size:110px"><span id="l10-w3" class="w w-neon2">aavegi</span></div><div id="l10-dev" class="dev" lang="hi">तन्ने मेरी याद आवेगी</div></div></div>
+      </div>
+      <div id="l11" class="clip grp th-red st-slam" data-start="36.36" data-duration="3.52" data-track-index="3" data-track-kind="captions">
+        <div id="l11-bump" class="bump"><div id="l11-in" class="inner"><div class="row f-anton" style="font-size:120px"><span id="l11-w0" class="w ">CHHOD</span> <span id="l11-w1" class="w ">KE</span> <span id="l11-w2" class="w ">NA</span></div><div class="row f-anton" style="font-size:120px"><span id="l11-w3" class="w ">CHAAL</span> <span id="l11-w4" class="w ">PADIYA</span></div><div class="row f-anton" style="font-size:160px"><span id="l11-w5" class="w w-cy">TU</span></div><div id="l11-dev" class="dev" lang="hi">छोड़ के ना चल पड़िया तू</div></div></div>
+      </div>
+      <div id="l12" class="clip grp th-storm st-final" data-start="39.88" data-duration="3.21" data-track-index="3" data-track-kind="captions">
+        <div id="l12-bump" class="bump"><div id="l12-in" class="inner"><div class="row f-anton" style="font-size:92px"><span id="l12-w0" class="w ">TANNE</span> <span id="l12-w1" class="w ">MERI</span></div><div class="row f-script" style="font-size:176px"><span id="l12-w2" class="w w-neon">yaad</span></div><div class="row f-script" style="font-size:110px"><span id="l12-w3" class="w w-neon2">aavegi</span></div><div id="l12-dev" class="dev" lang="hi">तन्ने मेरी याद आवेगी</div></div></div>
+      </div>
+      <audio id="song" class="clip" src="assets/audio/song.mp3" data-start="0" data-duration="43.09" data-track-index="9" data-volume="1"></audio>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      // l1 drift: Chhod ke na chal padiya tu
+      tl.fromTo("#l1-in", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 1.1);
+      tl.fromTo("#l1-dev", { clipPath: "inset(-30% 100% -30% -5%)", opacity: 0.3 }, { clipPath: "inset(-30% -5% -30% -5%)", opacity: 1, duration: 0.5, ease: "power2.out" }, 1.14);
+      tl.fromTo("#l1-w0", { opacity: 0, x: 70, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.36, ease: "power3.out" }, 1.12);
+      tl.fromTo("#l1-w1", { opacity: 0, x: 70, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.36, ease: "power3.out" }, 1.24);
+      tl.fromTo("#l1-w2", { opacity: 0, x: 70, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.36, ease: "power3.out" }, 1.36);
+      tl.fromTo("#l1-w3", { opacity: 0, x: 70, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.36, ease: "power3.out" }, 1.5);
+      tl.fromTo("#l1-w4", { opacity: 0, x: 70, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.36, ease: "power3.out" }, 2.22);
+      tl.fromTo("#l1-w5", { opacity: 0, x: 70, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.36, ease: "power3.out" }, 3.12);
+      tl.fromTo("#l1-w5", { textShadow: "0 0 0px rgba(160,200,255,0)" }, { textShadow: "0 0 30px rgba(160,200,255,0.95)", duration: 0.5, ease: "power2.out", immediateRender: false }, 3.24);
+      tl.to("#l1-w0", { x: -60, opacity: 0.45, duration: 0.7, ease: "power1.in" }, 3.77);
+      tl.to("#l1-w1", { x: -60, opacity: 0.45, duration: 0.7, ease: "power1.in" }, 3.82);
+      tl.to("#l1-w2", { x: -60, opacity: 0.45, duration: 0.7, ease: "power1.in" }, 3.87);
+      tl.to("#l1-w3", { x: -60, opacity: 0.45, duration: 0.7, ease: "power1.in" }, 3.92);
+      tl.to("#l1-w4", { x: -60, opacity: 0.45, duration: 0.7, ease: "power1.in" }, 3.97);
+      tl.to("#l1-w5", { x: -60, opacity: 0.45, duration: 0.7, ease: "power1.in" }, 4.02);
+      tl.to("#l1-in", { opacity: 0, filter: "blur(10px)", duration: 0.1, ease: "power3.in" }, 4.4);
+      // l2 drift: TOD ke na chal padiya tu
+      tl.fromTo("#l2-in", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 4.5);
+      tl.fromTo("#l2-dev", { clipPath: "inset(-30% 100% -30% -5%)", opacity: 0.3 }, { clipPath: "inset(-30% -5% -30% -5%)", opacity: 1, duration: 0.5, ease: "power2.out" }, 4.54);
+      tl.fromTo("#l2-w0", { opacity: 0, scale: 1.5 }, { opacity: 1, scale: 1, duration: 0.14, ease: "power4.out" }, 4.52);
+      tl.fromTo("#l2-w0a", { x: 0, y: 0, rotation: 0 }, { x: -10, y: -8, rotation: -4, duration: 0.5, ease: "expo.out" }, 4.74);
+      tl.fromTo("#l2-w0b", { x: 0, y: 0, rotation: 0 }, { x: 10, y: 10, rotation: 3, duration: 0.5, ease: "expo.out" }, 4.74);
+      tl.fromTo("#l2-w1", { opacity: 0, x: 70, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.36, ease: "power3.out" }, 4.73);
+      tl.fromTo("#l2-w2", { opacity: 0, x: 70, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.36, ease: "power3.out" }, 4.99);
+      tl.fromTo("#l2-w3", { opacity: 0, x: 70, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.36, ease: "power3.out" }, 5.43);
+      tl.fromTo("#l2-w4", { opacity: 0, x: 70, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.36, ease: "power3.out" }, 6.34);
+      tl.fromTo("#l2-w5", { opacity: 0, x: 70, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.36, ease: "power3.out" }, 7.25);
+      tl.fromTo("#l2-w5", { textShadow: "0 0 0px rgba(160,200,255,0)" }, { textShadow: "0 0 30px rgba(160,200,255,0.95)", duration: 0.5, ease: "power2.out", immediateRender: false }, 7.37);
+      tl.to("#l2-w1", { x: -60, opacity: 0.45, duration: 0.7, ease: "power1.in" }, 7.22);
+      tl.to("#l2-w2", { x: -60, opacity: 0.45, duration: 0.7, ease: "power1.in" }, 7.27);
+      tl.to("#l2-w3", { x: -60, opacity: 0.45, duration: 0.7, ease: "power1.in" }, 7.32);
+      tl.to("#l2-w4", { x: -60, opacity: 0.45, duration: 0.7, ease: "power1.in" }, 7.37);
+      tl.to("#l2-in", { opacity: 0, filter: "blur(10px)", duration: 0.1, ease: "power3.in" }, 7.85);
+      // l3 rise: Ban kaali raat chhaavegi
+      tl.fromTo("#l3-in", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 7.95);
+      tl.fromTo("#l3-dev", { clipPath: "inset(-30% 100% -30% -5%)", opacity: 0.3 }, { clipPath: "inset(-30% -5% -30% -5%)", opacity: 1, duration: 0.5, ease: "power2.out" }, 7.99);
+      tl.fromTo("#l3-w0", { opacity: 0, y: 46, filter: "blur(14px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "power2.out" }, 7.97);
+      tl.fromTo("#l3-w1", { opacity: 0, y: 46, filter: "blur(14px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "power2.out" }, 8.35);
+      tl.fromTo("#l3-w2", { opacity: 0, y: 46, filter: "blur(14px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "power2.out" }, 9.13);
+      tl.fromTo("#l3-w3", { opacity: 0, y: 46, filter: "blur(14px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "power2.out" }, 9.75);
+      tl.to("#l3-in", { opacity: 0, filter: "blur(10px)", duration: 0.1, ease: "power3.in" }, 11.51);
+      // l4 memory: Tanne meri yaad aavegi
+      tl.fromTo("#l4-in", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 11.61);
+      tl.fromTo("#l4-dev", { clipPath: "inset(-30% 100% -30% -5%)", opacity: 0.3 }, { clipPath: "inset(-30% -5% -30% -5%)", opacity: 1, duration: 0.5, ease: "power2.out" }, 11.65);
+      tl.fromTo("#l4-w0", { opacity: 0, y: 46, filter: "blur(14px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "power2.out" }, 11.63);
+      tl.fromTo("#l4-w1", { opacity: 0, y: 46, filter: "blur(14px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "power2.out" }, 12.09);
+      tl.fromTo("#l4-w2", { clipPath: "inset(-40% 100% -40% -10%)", opacity: 1 }, { clipPath: "inset(-40% -10% -40% -10%)", opacity: 1, duration: 0.42, ease: "power2.out" }, 12.83);
+      tl.fromTo("#l4-w2", { opacity: 0.55 }, { opacity: 1, duration: 0.06, ease: "none", immediateRender: false }, 13.28);
+      tl.fromTo("#l4-w2", { opacity: 0.6 }, { opacity: 1, duration: 0.08, ease: "none", immediateRender: false }, 13.44);
+      tl.fromTo("#l4-w3", { clipPath: "inset(-40% 100% -40% -10%)", opacity: 1 }, { clipPath: "inset(-40% -10% -40% -10%)", opacity: 1, duration: 0.42, ease: "power2.out" }, 13.56);
+      tl.fromTo("#l4-w3", { opacity: 0.55 }, { opacity: 1, duration: 0.06, ease: "none", immediateRender: false }, 14.01);
+      tl.fromTo("#l4-w3", { opacity: 0.6 }, { opacity: 1, duration: 0.08, ease: "none", immediateRender: false }, 14.17);
+      tl.to("#l4-in", { opacity: 0, filter: "blur(10px)", duration: 0.1, ease: "power3.in" }, 14.7);
+      // l5 heart: Ke pyaar isa milna nahi
+      tl.fromTo("#l5-in", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 14.8);
+      tl.fromTo("#l5-dev", { clipPath: "inset(-30% 100% -30% -5%)", opacity: 0.3 }, { clipPath: "inset(-30% -5% -30% -5%)", opacity: 1, duration: 0.5, ease: "power2.out" }, 14.84);
+      tl.fromTo("#l5-w0", { opacity: 0, y: 46, filter: "blur(14px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "power2.out" }, 14.82);
+      tl.fromTo("#l5-w1", { clipPath: "inset(-40% 100% -40% -10%)", opacity: 1 }, { clipPath: "inset(-40% -10% -40% -10%)", opacity: 1, duration: 0.42, ease: "power2.out" }, 15.1);
+      tl.fromTo("#l5-w1", { scale: 1.12 }, { scale: 1, duration: 0.32, ease: "power2.out", immediateRender: false }, 15.68);
+      tl.fromTo("#l5-w1", { scale: 1.12 }, { scale: 1, duration: 0.32, ease: "power2.out", immediateRender: false }, 16.12);
+      tl.fromTo("#l5-w1", { scale: 1.12 }, { scale: 1, duration: 0.32, ease: "power2.out", immediateRender: false }, 16.56);
+      tl.fromTo("#l5-w1", { scale: 1.12 }, { scale: 1, duration: 0.32, ease: "power2.out", immediateRender: false }, 17);
+      tl.fromTo("#l5-w1", { scale: 1.12 }, { scale: 1, duration: 0.32, ease: "power2.out", immediateRender: false }, 17.44);
+      tl.fromTo("#l5-w1", { scale: 1.12 }, { scale: 1, duration: 0.32, ease: "power2.out", immediateRender: false }, 17.88);
+      tl.fromTo("#l5-w1", { scale: 1.12 }, { scale: 1, duration: 0.32, ease: "power2.out", immediateRender: false }, 18.32);
+      tl.fromTo("#l5-w2", { opacity: 0, y: 46, filter: "blur(14px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "power2.out" }, 15.95);
+      tl.fromTo("#l5-w3", { opacity: 0, y: 46, filter: "blur(14px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "power2.out" }, 16.61);
+      tl.fromTo("#l5-w4", { opacity: 0, y: 46, filter: "blur(14px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "power2.out" }, 17.44);
+      tl.fromTo("#l5-w4", { x: 0 }, { x: -14, duration: 0.08, ease: "sine.inOut", immediateRender: false }, 17.86);
+      tl.fromTo("#l5-w4", { x: -14 }, { x: 12, duration: 0.08, ease: "sine.inOut", immediateRender: false }, 17.94);
+      tl.fromTo("#l5-w4", { x: 12 }, { x: -8, duration: 0.08, ease: "sine.inOut", immediateRender: false }, 18.02);
+      tl.fromTo("#l5-w4", { x: -8 }, { x: 0, duration: 0.08, ease: "sine.inOut", immediateRender: false }, 18.1);
+      tl.to("#l5-in", { opacity: 0, filter: "blur(10px)", duration: 0.1, ease: "power3.in" }, 18.55);
+      // l6 stamp: KAUN MERE JISA CHAAVEGI?
+      tl.fromTo("#l6-in", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 18.65);
+      tl.fromTo("#l6-dev", { clipPath: "inset(-30% 100% -30% -5%)", opacity: 0.3 }, { clipPath: "inset(-30% -5% -30% -5%)", opacity: 1, duration: 0.5, ease: "power2.out" }, 18.69);
+      tl.fromTo("#l6-w0", { opacity: 0, scale: 1.8, rotation: 5 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.2, ease: "power4.out" }, 18.67);
+      tl.fromTo("#l6-w1", { opacity: 0, scale: 1.8, rotation: 5 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.2, ease: "power4.out" }, 19.45);
+      tl.fromTo("#l6-w2", { opacity: 0, scale: 1.8, rotation: 5 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.2, ease: "power4.out" }, 19.78);
+      tl.fromTo("#l6-w3", { opacity: 0, scale: 1.8, rotation: 5 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.2, ease: "power4.out" }, 20.44);
+      tl.to("#l6-in", { opacity: 0, filter: "blur(10px)", duration: 0.1, ease: "power3.in" }, 22.12);
+      // l7 slam: CHHOD KE NA CHAAL PADIYA TU
+      tl.fromTo("#l7-in", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 22.22);
+      tl.fromTo("#l7-dev", { clipPath: "inset(-30% 100% -30% -5%)", opacity: 0.3 }, { clipPath: "inset(-30% -5% -30% -5%)", opacity: 1, duration: 0.5, ease: "power2.out" }, 22.26);
+      tl.fromTo("#l7-w0", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 22.24);
+      tl.fromTo("#l7-w1", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 22.43);
+      tl.fromTo("#l7-w2", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 22.76);
+      tl.fromTo("#l7-w3", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 23.11);
+      tl.fromTo("#l7-w4", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 24.01);
+      tl.fromTo("#l7-w5", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 24.92);
+      tl.fromTo("#l7-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 22.74);
+      tl.fromTo("#l7-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 23.18);
+      tl.fromTo("#l7-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 23.62);
+      tl.fromTo("#l7-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 24.06);
+      tl.fromTo("#l7-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 24.5);
+      tl.fromTo("#l7-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 24.94);
+      tl.fromTo("#l7-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 25.38);
+      tl.to("#l7-in", { opacity: 0, filter: "blur(10px)", duration: 0.1, ease: "power3.in" }, 25.62);
+      // l8 chorus-mem: TANNE MERI yaad aavegi
+      tl.fromTo("#l8-in", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 25.72);
+      tl.fromTo("#l8-dev", { clipPath: "inset(-30% 100% -30% -5%)", opacity: 0.3 }, { clipPath: "inset(-30% -5% -30% -5%)", opacity: 1, duration: 0.5, ease: "power2.out" }, 25.76);
+      tl.fromTo("#l8-w0", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 25.74);
+      tl.fromTo("#l8-w1", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 26.41);
+      tl.fromTo("#l8-w2", { clipPath: "inset(-40% 100% -40% -10%)", opacity: 1 }, { clipPath: "inset(-40% -10% -40% -10%)", opacity: 1, duration: 0.42, ease: "power2.out" }, 27.02);
+      tl.fromTo("#l8-w2", { opacity: 0.55 }, { opacity: 1, duration: 0.06, ease: "none", immediateRender: false }, 27.47);
+      tl.fromTo("#l8-w2", { opacity: 0.6 }, { opacity: 1, duration: 0.08, ease: "none", immediateRender: false }, 27.63);
+      tl.fromTo("#l8-w3", { clipPath: "inset(-40% 100% -40% -10%)", opacity: 1 }, { clipPath: "inset(-40% -10% -40% -10%)", opacity: 1, duration: 0.42, ease: "power2.out" }, 27.68);
+      tl.fromTo("#l8-w3", { opacity: 0.55 }, { opacity: 1, duration: 0.06, ease: "none", immediateRender: false }, 28.13);
+      tl.fromTo("#l8-w3", { opacity: 0.6 }, { opacity: 1, duration: 0.08, ease: "none", immediateRender: false }, 28.29);
+      tl.fromTo("#l8-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 25.82);
+      tl.fromTo("#l8-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 26.27);
+      tl.fromTo("#l8-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 26.71);
+      tl.fromTo("#l8-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 27.15);
+      tl.fromTo("#l8-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 27.59);
+      tl.fromTo("#l8-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 28.03);
+      tl.fromTo("#l8-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 28.47);
+      tl.to("#l8-in", { opacity: 0, filter: "blur(10px)", duration: 0.1, ease: "power3.in" }, 28.48);
+      // l9 echo: KE TANNE MERI yaad aavegi
+      tl.fromTo("#l9-in", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 28.58);
+      tl.fromTo("#l9-dev", { clipPath: "inset(-30% 100% -30% -5%)", opacity: 0.3 }, { clipPath: "inset(-30% -5% -30% -5%)", opacity: 1, duration: 0.5, ease: "power2.out" }, 28.62);
+      tl.fromTo("#l9-w0", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 28.6);
+      tl.fromTo("#l9-w1", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 29.06);
+      tl.fromTo("#l9-w2", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 29.9);
+      tl.fromTo("#l9-w3", { clipPath: "inset(-40% 100% -40% -10%)", opacity: 1 }, { clipPath: "inset(-40% -10% -40% -10%)", opacity: 1, duration: 0.42, ease: "power2.out" }, 30.59);
+      tl.fromTo("#l9-w3", { opacity: 0.55 }, { opacity: 1, duration: 0.06, ease: "none", immediateRender: false }, 31.04);
+      tl.fromTo("#l9-w3", { opacity: 0.6 }, { opacity: 1, duration: 0.08, ease: "none", immediateRender: false }, 31.2);
+      tl.fromTo("#l9-w3e1", { scale: 1, opacity: 0.7 }, { scale: 1.35, opacity: 0, duration: 0.9, ease: "power2.out" }, 30.94);
+      tl.fromTo("#l9-w3e2", { scale: 1, opacity: 0.7 }, { scale: 1.7, opacity: 0, duration: 1.3, ease: "power2.out" }, 31.14);
+      tl.fromTo("#l9-w3e1", { scale: 1, opacity: 0.7 }, { scale: 1.35, opacity: 0, duration: 0.9, ease: "power2.out", immediateRender: false }, 31.84);
+      tl.fromTo("#l9-w4", { clipPath: "inset(-40% 100% -40% -10%)", opacity: 1 }, { clipPath: "inset(-40% -10% -40% -10%)", opacity: 1, duration: 0.42, ease: "power2.out" }, 31.33);
+      tl.fromTo("#l9-w4", { opacity: 0.55 }, { opacity: 1, duration: 0.06, ease: "none", immediateRender: false }, 31.78);
+      tl.fromTo("#l9-w4", { opacity: 0.6 }, { opacity: 1, duration: 0.08, ease: "none", immediateRender: false }, 31.94);
+      tl.fromTo("#l9-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 28.91);
+      tl.fromTo("#l9-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 29.35);
+      tl.fromTo("#l9-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 29.79);
+      tl.fromTo("#l9-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 30.24);
+      tl.fromTo("#l9-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 30.68);
+      tl.fromTo("#l9-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 31.12);
+      tl.fromTo("#l9-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 31.56);
+      tl.fromTo("#l9-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 32);
+      tl.fromTo("#l9-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 32.44);
+      tl.to("#l9-in", { opacity: 0, filter: "blur(10px)", duration: 0.1, ease: "power3.in" }, 32.63);
+      // l10 chorus-mem: TANNE MERI yaad aavegi
+      tl.fromTo("#l10-in", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 32.73);
+      tl.fromTo("#l10-dev", { clipPath: "inset(-30% 100% -30% -5%)", opacity: 0.3 }, { clipPath: "inset(-30% -5% -30% -5%)", opacity: 1, duration: 0.5, ease: "power2.out" }, 32.77);
+      tl.fromTo("#l10-w0", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 32.75);
+      tl.fromTo("#l10-w1", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 33.46);
+      tl.fromTo("#l10-w2", { clipPath: "inset(-40% 100% -40% -10%)", opacity: 1 }, { clipPath: "inset(-40% -10% -40% -10%)", opacity: 1, duration: 0.42, ease: "power2.out" }, 34.13);
+      tl.fromTo("#l10-w2", { opacity: 0.55 }, { opacity: 1, duration: 0.06, ease: "none", immediateRender: false }, 34.58);
+      tl.fromTo("#l10-w2", { opacity: 0.6 }, { opacity: 1, duration: 0.08, ease: "none", immediateRender: false }, 34.74);
+      tl.fromTo("#l10-w3", { clipPath: "inset(-40% 100% -40% -10%)", opacity: 1 }, { clipPath: "inset(-40% -10% -40% -10%)", opacity: 1, duration: 0.42, ease: "power2.out" }, 34.85);
+      tl.fromTo("#l10-w3", { opacity: 0.55 }, { opacity: 1, duration: 0.06, ease: "none", immediateRender: false }, 35.3);
+      tl.fromTo("#l10-w3", { opacity: 0.6 }, { opacity: 1, duration: 0.08, ease: "none", immediateRender: false }, 35.46);
+      tl.fromTo("#l10-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 32.91);
+      tl.fromTo("#l10-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 33.32);
+      tl.fromTo("#l10-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 33.76);
+      tl.fromTo("#l10-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 34.21);
+      tl.fromTo("#l10-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 34.65);
+      tl.fromTo("#l10-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 35.09);
+      tl.fromTo("#l10-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 35.53);
+      tl.fromTo("#l10-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 35.97);
+      tl.to("#l10-in", { opacity: 0, filter: "blur(10px)", duration: 0.1, ease: "power3.in" }, 36.26);
+      // l11 slam: CHHOD KE NA CHAAL PADIYA TU
+      tl.fromTo("#l11-in", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 36.36);
+      tl.fromTo("#l11-dev", { clipPath: "inset(-30% 100% -30% -5%)", opacity: 0.3 }, { clipPath: "inset(-30% -5% -30% -5%)", opacity: 1, duration: 0.5, ease: "power2.out" }, 36.4);
+      tl.fromTo("#l11-w0", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 36.38);
+      tl.fromTo("#l11-w1", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 36.63);
+      tl.fromTo("#l11-w2", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 36.96);
+      tl.fromTo("#l11-w3", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 37.29);
+      tl.fromTo("#l11-w4", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 38.14);
+      tl.fromTo("#l11-w5", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 39.12);
+      tl.fromTo("#l11-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 36.85);
+      tl.fromTo("#l11-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 37.29);
+      tl.fromTo("#l11-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 37.74);
+      tl.fromTo("#l11-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 38.18);
+      tl.fromTo("#l11-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 38.62);
+      tl.fromTo("#l11-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 39.06);
+      tl.fromTo("#l11-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 39.5);
+      tl.to("#l11-in", { opacity: 0, filter: "blur(10px)", duration: 0.1, ease: "power3.in" }, 39.78);
+      // l12 final: TANNE MERI yaad aavegi
+      tl.fromTo("#l12-in", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 39.88);
+      tl.fromTo("#l12-dev", { clipPath: "inset(-30% 100% -30% -5%)", opacity: 0.3 }, { clipPath: "inset(-30% -5% -30% -5%)", opacity: 1, duration: 0.5, ease: "power2.out" }, 39.92);
+      tl.fromTo("#l12-w0", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 39.9);
+      tl.fromTo("#l12-w1", { opacity: 0, y: -110, scale: 1.45 }, { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: "power4.out" }, 40.61);
+      tl.fromTo("#l12-w2", { clipPath: "inset(-40% 100% -40% -10%)", opacity: 1 }, { clipPath: "inset(-40% -10% -40% -10%)", opacity: 1, duration: 0.42, ease: "power2.out" }, 41.22);
+      tl.fromTo("#l12-w2", { opacity: 0.55 }, { opacity: 1, duration: 0.06, ease: "none", immediateRender: false }, 41.67);
+      tl.fromTo("#l12-w2", { opacity: 0.6 }, { opacity: 1, duration: 0.08, ease: "none", immediateRender: false }, 41.83);
+      tl.fromTo("#l12-w3", { clipPath: "inset(-40% 100% -40% -10%)", opacity: 1 }, { clipPath: "inset(-40% -10% -40% -10%)", opacity: 1, duration: 0.42, ease: "power2.out" }, 41.88);
+      tl.fromTo("#l12-w3", { opacity: 0.55 }, { opacity: 1, duration: 0.06, ease: "none", immediateRender: false }, 42.33);
+      tl.fromTo("#l12-w3", { opacity: 0.6 }, { opacity: 1, duration: 0.08, ease: "none", immediateRender: false }, 42.49);
+      tl.fromTo("#l12-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 40.38);
+      tl.fromTo("#l12-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 40.82);
+      tl.fromTo("#l12-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 41.26);
+      tl.fromTo("#l12-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 41.71);
+      tl.fromTo("#l12-bump", { scale: 1.045 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 42.15);
+      tl.to("#l12-w0", { y: 260, rotation: -7, opacity: 0, filter: "blur(6px)", duration: 0.55, ease: "power2.in" }, 42.45);
+      tl.to("#l12-w1", { y: 260, rotation: 9, opacity: 0, filter: "blur(6px)", duration: 0.55, ease: "power2.in" }, 42.5);
+      tl.to("#l12-w2", { y: 260, rotation: -7, opacity: 0, filter: "blur(6px)", duration: 0.55, ease: "power2.in" }, 42.55);
+      tl.to("#l12-w3", { y: 260, rotation: 9, opacity: 0, filter: "blur(6px)", duration: 0.55, ease: "power2.in" }, 42.6);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none" }, 0);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 1.6);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 3.2);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 4.8);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 6.4);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 8);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 9.6);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 11.2);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 12.8);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 14.4);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 16);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 17.6);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 19.2);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 20.8);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 22.4);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 24);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 25.6);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 27.2);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 28.8);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 30.4);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 32);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 33.6);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 35.2);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 36.8);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 38.4);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 40);
+      tl.fromTo("#rain-far", { y: -1920 }, { y: 0, duration: 1.6, ease: "none", immediateRender: false }, 41.6);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none" }, 0);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 1.1);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 2.2);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 3.3);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 4.4);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 5.5);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 6.6);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 7.7);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 8.8);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 9.9);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 11);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 12.1);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 13.2);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 14.3);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 15.4);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 16.5);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 17.6);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 18.7);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 19.8);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 20.9);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 22);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 23.1);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 24.2);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 25.3);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 26.4);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 27.5);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 28.6);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 29.7);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 30.8);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 31.9);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 33);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 34.1);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 35.2);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 36.3);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 37.4);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 38.5);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 39.6);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 40.7);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 41.8);
+      tl.fromTo("#rain-mid", { y: -1920 }, { y: 0, duration: 1.1, ease: "none", immediateRender: false }, 42.9);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none" }, 0);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 0.75);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 1.5);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 2.25);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 3);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 3.75);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 4.5);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 5.25);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 6);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 6.75);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 7.5);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 8.25);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 9);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 9.75);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 10.5);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 11.25);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 12);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 12.75);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 13.5);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 14.25);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 15);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 15.75);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 16.5);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 17.25);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 18);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 18.75);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 19.5);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 20.25);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 21);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 21.75);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 22.5);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 23.25);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 24);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 24.75);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 25.5);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 26.25);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 27);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 27.75);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 28.5);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 29.25);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 30);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 30.75);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 31.5);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 32.25);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 33);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 33.75);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 34.5);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 35.25);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 36);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 36.75);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 37.5);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 38.25);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 39);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 39.75);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 40.5);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 41.25);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 42);
+      tl.fromTo("#rain-near", { y: -1920 }, { y: 0, duration: 0.75, ease: "none", immediateRender: false }, 42.75);
+      // ---- world
+      tl.fromTo("#cloud-a", { x: -120 }, { x: 260, duration: 43.09, ease: "none" }, 0);
+      tl.fromTo("#cloud-b", { x: 80 }, { x: -260, duration: 43.09, ease: "none" }, 0);
+      tl.fromTo("#sky-night", { opacity: 0 }, { opacity: 1, duration: 1.4, ease: "power2.inOut" }, 8.0);
+      tl.fromTo("#sky-rose", { opacity: 0 }, { opacity: 1, duration: 0.8, ease: "power2.out" }, 14.8);
+      tl.to("#sky-night", { opacity: 0, duration: 0.8, ease: "power2.out" }, 14.9);
+      tl.fromTo("#sky-storm", { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "power3.out" }, 22.15);
+      tl.fromTo("#rain-near", { opacity: 0 }, { opacity: 0.55, duration: 1.0, ease: "power1.out" }, 14.9);
+      tl.to("#rain-near", { opacity: 0.85, duration: 0.3, ease: "power2.out" }, 22.2);
+      tl.to("#rain-mid", { opacity: 0.85, duration: 0.3, ease: "power2.out" }, 22.2);
+      tl.fromTo("#walker", { x: 0, y: 0, scale: 1, opacity: 1 }, { x: 120, y: -150, scale: 0.42, duration: 6.6, ease: "none" }, 0);
+      tl.to("#walker", { opacity: 0, duration: 0.8, ease: "power1.in" }, 7.2);
+      tl.fromTo("#walker-bob", { y: 0 }, { y: -10, duration: 0.2, ease: "sine.out", yoyo: true, repeat: 1, immediateRender: false }, 0.09);
+      tl.fromTo("#walker-bob", { y: 0 }, { y: -10, duration: 0.2, ease: "sine.out", yoyo: true, repeat: 1, immediateRender: false }, 0.53);
+      tl.fromTo("#walker-bob", { y: 0 }, { y: -10, duration: 0.2, ease: "sine.out", yoyo: true, repeat: 1, immediateRender: false }, 1.12);
+      tl.fromTo("#walker-bob", { y: 0 }, { y: -10, duration: 0.2, ease: "sine.out", yoyo: true, repeat: 1, immediateRender: false }, 1.58);
+      tl.fromTo("#walker-bob", { y: 0 }, { y: -10, duration: 0.2, ease: "sine.out", yoyo: true, repeat: 1, immediateRender: false }, 2.02);
+      tl.fromTo("#walker-bob", { y: 0 }, { y: -10, duration: 0.2, ease: "sine.out", yoyo: true, repeat: 1, immediateRender: false }, 2.46);
+      tl.fromTo("#walker-bob", { y: 0 }, { y: -10, duration: 0.2, ease: "sine.out", yoyo: true, repeat: 1, immediateRender: false }, 2.9);
+      tl.fromTo("#walker-bob", { y: 0 }, { y: -10, duration: 0.2, ease: "sine.out", yoyo: true, repeat: 1, immediateRender: false }, 3.34);
+      tl.fromTo("#walker-bob", { y: 0 }, { y: -10, duration: 0.2, ease: "sine.out", yoyo: true, repeat: 1, immediateRender: false }, 3.79);
+      tl.fromTo("#walker-bob", { y: 0 }, { y: -10, duration: 0.2, ease: "sine.out", yoyo: true, repeat: 1, immediateRender: false }, 4.23);
+      tl.fromTo("#walker-bob", { y: 0 }, { y: -10, duration: 0.2, ease: "sine.out", yoyo: true, repeat: 1, immediateRender: false }, 4.64);
+      tl.fromTo("#walker-bob", { y: 0 }, { y: -10, duration: 0.2, ease: "sine.out", yoyo: true, repeat: 1, immediateRender: false }, 5.11);
+      tl.fromTo("#walker-bob", { y: 0 }, { y: -10, duration: 0.2, ease: "sine.out", yoyo: true, repeat: 1, immediateRender: false }, 5.53);
+      tl.fromTo("#walker-bob", { y: 0 }, { y: -10, duration: 0.2, ease: "sine.out", yoyo: true, repeat: 1, immediateRender: false }, 5.97);
+      tl.fromTo("#walker-bob", { y: 0 }, { y: -10, duration: 0.2, ease: "sine.out", yoyo: true, repeat: 1, immediateRender: false }, 6.41);
+      tl.fromTo("#walker-bob", { y: 0 }, { y: -10, duration: 0.2, ease: "sine.out", yoyo: true, repeat: 1, immediateRender: false }, 6.87);
+      tl.fromTo("#walker-bob", { y: 0 }, { y: -10, duration: 0.2, ease: "sine.out", yoyo: true, repeat: 1, immediateRender: false }, 7.31);
+      tl.fromTo("#walker-bob", { y: 0 }, { y: -10, duration: 0.2, ease: "sine.out", yoyo: true, repeat: 1, immediateRender: false }, 7.76);
+      tl.fromTo(["#bh-lp", "#bh-rp"], { strokeDasharray: "100 120", strokeDashoffset: 110, opacity: 1 }, { strokeDashoffset: 0, opacity: 1, duration: 1.4, ease: "power2.inOut" }, 1.15);
+      tl.fromTo("#bh-l", { x: 0, y: 0, rotation: 0 }, { x: -46, y: 24, rotation: -14, duration: 0.7, ease: "expo.out", svgOrigin: "540 570" }, 4.62);
+      tl.fromTo("#bh-r", { x: 0, y: 0, rotation: 0 }, { x: 46, y: 30, rotation: 12, duration: 0.7, ease: "expo.out", svgOrigin: "540 570" }, 4.62);
+      tl.to("#bh", { opacity: 0, duration: 0.6, ease: "power1.in" }, 7.3);
+      tl.fromTo("#stage", { x: 0, y: 0 }, { x: -16, y: 8, duration: 0.05, ease: "none", immediateRender: false }, 4.58);
+      tl.fromTo("#stage", { x: -16, y: 8 }, { x: 14, y: -6, duration: 0.05, ease: "none", immediateRender: false }, 4.63);
+      tl.fromTo("#stage", { x: 14, y: -6 }, { x: -9, y: 5, duration: 0.05, ease: "none", immediateRender: false }, 4.68);
+      tl.fromTo("#stage", { x: -9, y: 5 }, { x: 6, y: -3, duration: 0.05, ease: "none", immediateRender: false }, 4.73);
+      tl.fromTo("#stage", { x: 6, y: -3 }, { x: 0, y: 0, duration: 0.05, ease: "none", immediateRender: false }, 4.78);
+      tl.fromTo("#moon", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.8, ease: "power2.out" }, 7.9);
+      tl.fromTo("#cloud-c", { x: 0 }, { x: -1080, duration: 2.6, ease: "power2.inOut" }, 8.4);
+      tl.to("#moon", { opacity: 0.18, duration: 1.4, ease: "power2.in" }, 9.3);
+      tl.to("#windows", { opacity: 0.25, duration: 1.0, ease: "power2.in" }, 9.3);
+      tl.fromTo("#mem-window", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 12.9);
+      tl.fromTo("#bokeh", { opacity: 0, y: 0 }, { opacity: 1, y: 70, duration: 2.0, ease: "power1.out" }, 12.85);
+      tl.to("#bokeh", { opacity: 0, y: 110, duration: 0.5, ease: "power1.in" }, 14.86);
+      tl.to("#moon", { opacity: 0, duration: 0.6, ease: "power1.in" }, 14.7);
+      tl.to("#cloud-c", { x: -1900, opacity: 0, duration: 1.4, ease: "power2.in" }, 14.6);
+      tl.to("#windows", { opacity: 0.75, duration: 0.6, ease: "power1.out" }, 14.9);
+      tl.to("#mem-window", { opacity: 0, duration: 0.6, ease: "power1.out" }, 14.9);
+      tl.fromTo("#lh-p", { strokeDasharray: "100 120", strokeDashoffset: 110 }, { strokeDashoffset: 0, duration: 0.6, ease: "power2.inOut" }, 15.1);
+      tl.fromTo("#lh-fill", { opacity: 0 }, { opacity: 0.85, duration: 0.4, ease: "power2.out" }, 15.6);
+      tl.fromTo("#lh-s", { scale: 1.1 }, { scale: 1, duration: 0.3, ease: "power2.out", svgOrigin: "540 440", immediateRender: false }, 16.12);
+      tl.fromTo("#lh-s", { scale: 1.1 }, { scale: 1, duration: 0.3, ease: "power2.out", svgOrigin: "540 440", immediateRender: false }, 16.56);
+      tl.fromTo("#lh-s", { scale: 1.1 }, { scale: 1, duration: 0.3, ease: "power2.out", svgOrigin: "540 440", immediateRender: false }, 17);
+      tl.fromTo("#lh-s", { scale: 1.1 }, { scale: 1, duration: 0.3, ease: "power2.out", svgOrigin: "540 440", immediateRender: false }, 17.44);
+      tl.fromTo("#lh-s", { scale: 1.1 }, { scale: 1, duration: 0.3, ease: "power2.out", svgOrigin: "540 440", immediateRender: false }, 17.88);
+      tl.fromTo("#lh-s", { scale: 1.1 }, { scale: 1, duration: 0.3, ease: "power2.out", svgOrigin: "540 440", immediateRender: false }, 18.32);
+      tl.fromTo("#lh", { x: 390 }, { x: 378, duration: 0.07, ease: "none", immediateRender: false }, 17.86);
+      tl.fromTo("#lh", { x: 378 }, { x: 400, duration: 0.07, ease: "none", immediateRender: false }, 17.93);
+      tl.fromTo("#lh", { x: 400 }, { x: 384, duration: 0.07, ease: "none", immediateRender: false }, 18);
+      tl.fromTo("#lh", { x: 384 }, { x: 390, duration: 0.07, ease: "none", immediateRender: false }, 18.07);
+      tl.to("#lh", { opacity: 0, duration: 0.5, ease: "power1.in" }, 18.6);
+      tl.fromTo("#ring-a", { scale: 0.4, opacity: 0.9 }, { scale: 2.4, opacity: 0, duration: 0.8, ease: "power2.out", immediateRender: false }, 18.75);
+      tl.fromTo("#ring-b", { scale: 0.4, opacity: 0.9 }, { scale: 2.4, opacity: 0, duration: 0.8, ease: "power2.out", immediateRender: false }, 19.53);
+      tl.fromTo("#ring-c", { scale: 0.4, opacity: 0.9 }, { scale: 2.4, opacity: 0, duration: 0.8, ease: "power2.out", immediateRender: false }, 19.86);
+      tl.fromTo("#ring-a", { scale: 0.4, opacity: 0.9 }, { scale: 2.4, opacity: 0, duration: 0.8, ease: "power2.out", immediateRender: false }, 20.52);
+      tl.fromTo("#neon-ring", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.6)" }, 22.2);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 22.74);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 23.18);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 23.62);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 24.06);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 24.5);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 24.94);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 25.38);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 25.82);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 26.27);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 26.71);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 27.15);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 27.59);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 28.03);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 28.47);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 28.91);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 29.35);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 29.79);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 30.24);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 30.68);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 31.12);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 31.56);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 32);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 32.44);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 32.91);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 33.32);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 33.76);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 34.21);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 34.65);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 35.09);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 35.53);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 35.97);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 36.41);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 36.85);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 37.29);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 37.74);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 38.18);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 38.62);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 39.06);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 39.5);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 39.94);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 40.38);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 40.82);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 41.26);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 41.71);
+      tl.fromTo("#neon-ring", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power2.out", immediateRender: false }, 42.15);
+      tl.fromTo("#neon-ring", { borderColor: "#38e1ff" }, { borderColor: "#ff3fa4", duration: 0.4, ease: "none" }, 25.7);
+      tl.to("#neon-ring", { borderColor: "#ffb347", duration: 0.4, ease: "none" }, 32.7);
+      tl.to("#neon-ring", { borderColor: "#ff3b3b", duration: 0.4, ease: "none" }, 36.3);
+      tl.to("#neon-ring", { borderColor: "#38e1ff", duration: 0.4, ease: "none" }, 39.85);
+      tl.to("#neon-ring", { opacity: 0, scale: 1.4, duration: 0.5, ease: "power2.in" }, 42.5);
+      tl.fromTo("#flash", { opacity: 0.8 }, { opacity: 0, duration: 0.35, ease: "power2.out", immediateRender: false }, 22.3);
+      tl.fromTo("#bolt", { opacity: 1, x: 0, scaleX: 1 }, { opacity: 0, duration: 0.3, ease: "power2.in", immediateRender: false }, 22.34);
+      tl.fromTo("#flash", { opacity: 0.8 }, { opacity: 0, duration: 0.35, ease: "power2.out", immediateRender: false }, 25.8);
+      tl.fromTo("#bolt", { opacity: 1, x: -260, scaleX: -1 }, { opacity: 0, duration: 0.3, ease: "power2.in", immediateRender: false }, 25.84);
+      tl.fromTo("#flash", { opacity: 0.8 }, { opacity: 0, duration: 0.35, ease: "power2.out", immediateRender: false }, 28.66);
+      tl.fromTo("#bolt", { opacity: 1, x: 220, scaleX: 1 }, { opacity: 0, duration: 0.3, ease: "power2.in", immediateRender: false }, 28.7);
+      tl.fromTo("#flash", { opacity: 0.8 }, { opacity: 0, duration: 0.35, ease: "power2.out", immediateRender: false }, 32.81);
+      tl.fromTo("#bolt", { opacity: 1, x: -140, scaleX: -1 }, { opacity: 0, duration: 0.3, ease: "power2.in", immediateRender: false }, 32.85);
+      tl.fromTo("#flash", { opacity: 0.8 }, { opacity: 0, duration: 0.35, ease: "power2.out", immediateRender: false }, 36.44);
+      tl.fromTo("#bolt", { opacity: 1, x: 180, scaleX: 1 }, { opacity: 0, duration: 0.3, ease: "power2.in", immediateRender: false }, 36.48);
+      tl.fromTo("#flash", { opacity: 0.8 }, { opacity: 0, duration: 0.35, ease: "power2.out", immediateRender: false }, 39.96);
+      tl.fromTo("#bolt", { opacity: 1, x: -60, scaleX: -1 }, { opacity: 0, duration: 0.3, ease: "power2.in", immediateRender: false }, 40);
+      tl.fromTo("#rp0", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 1.12);
+      tl.fromTo("#rp1", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 1.58);
+      tl.fromTo("#rp2", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 2.02);
+      tl.fromTo("#rp3", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 2.46);
+      tl.fromTo("#rp4", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 2.9);
+      tl.fromTo("#rp5", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 3.34);
+      tl.fromTo("#rp6", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 3.79);
+      tl.fromTo("#rp7", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 4.23);
+      tl.fromTo("#rp8", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 4.64);
+      tl.fromTo("#rp9", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 5.11);
+      tl.fromTo("#rp0", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 5.53);
+      tl.fromTo("#rp1", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 5.97);
+      tl.fromTo("#rp2", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 6.41);
+      tl.fromTo("#rp3", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 6.87);
+      tl.fromTo("#rp4", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 7.31);
+      tl.fromTo("#rp5", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 7.76);
+      tl.fromTo("#rp6", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 8.2);
+      tl.fromTo("#rp7", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 8.64);
+      tl.fromTo("#rp8", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 9.06);
+      tl.fromTo("#rp9", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 9.47);
+      tl.fromTo("#rp0", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 9.94);
+      tl.fromTo("#rp1", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 10.38);
+      tl.fromTo("#rp2", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 10.82);
+      tl.fromTo("#rp3", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 11.26);
+      tl.fromTo("#rp4", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 11.7);
+      tl.fromTo("#rp5", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 12.17);
+      tl.fromTo("#rp6", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 12.61);
+      tl.fromTo("#rp7", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 13.03);
+      tl.fromTo("#rp8", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 13.49);
+      tl.fromTo("#rp9", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 13.93);
+      tl.fromTo("#rp0", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 14.37);
+      tl.fromTo("#rp1", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 14.81);
+      tl.fromTo("#rp2", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 15.26);
+      tl.fromTo("#rp3", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 15.7);
+      tl.fromTo("#rp4", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 16.14);
+      tl.fromTo("#rp5", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 16.58);
+      tl.fromTo("#rp6", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 17.02);
+      tl.fromTo("#rp7", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 17.46);
+      tl.fromTo("#rp8", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 17.9);
+      tl.fromTo("#rp9", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 18.34);
+      tl.fromTo("#rp0", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 18.79);
+      tl.fromTo("#rp1", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 19.23);
+      tl.fromTo("#rp2", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 19.67);
+      tl.fromTo("#rp3", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 20.11);
+      tl.fromTo("#rp4", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 20.55);
+      tl.fromTo("#rp5", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 20.99);
+      tl.fromTo("#rp6", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 21.43);
+      tl.fromTo("#rp7", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 21.87);
+      tl.fromTo("#rp8", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 22.29);
+      tl.fromTo("#rp9", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 22.76);
+      tl.fromTo("#rp0", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 23.2);
+      tl.fromTo("#rp1", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 23.64);
+      tl.fromTo("#rp2", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 24.08);
+      tl.fromTo("#rp3", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 24.52);
+      tl.fromTo("#rp4", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 24.96);
+      tl.fromTo("#rp5", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 25.4);
+      tl.fromTo("#rp6", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 25.84);
+      tl.fromTo("#rp7", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 26.29);
+      tl.fromTo("#rp8", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 26.73);
+      tl.fromTo("#rp9", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 27.17);
+      tl.fromTo("#rp0", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 27.61);
+      tl.fromTo("#rp1", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 28.05);
+      tl.fromTo("#rp2", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 28.49);
+      tl.fromTo("#rp3", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 28.93);
+      tl.fromTo("#rp4", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 29.37);
+      tl.fromTo("#rp5", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 29.81);
+      tl.fromTo("#rp6", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 30.26);
+      tl.fromTo("#rp7", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 30.7);
+      tl.fromTo("#rp8", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 31.14);
+      tl.fromTo("#rp9", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 31.58);
+      tl.fromTo("#rp0", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 32.02);
+      tl.fromTo("#rp1", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 32.46);
+      tl.fromTo("#rp2", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 32.93);
+      tl.fromTo("#rp3", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 33.34);
+      tl.fromTo("#rp4", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 33.78);
+      tl.fromTo("#rp5", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 34.23);
+      tl.fromTo("#rp6", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 34.67);
+      tl.fromTo("#rp7", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 35.11);
+      tl.fromTo("#rp8", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 35.55);
+      tl.fromTo("#rp9", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 35.99);
+      tl.fromTo("#rp0", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 36.43);
+      tl.fromTo("#rp1", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 36.87);
+      tl.fromTo("#rp2", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 37.31);
+      tl.fromTo("#rp3", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 37.76);
+      tl.fromTo("#rp4", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 38.2);
+      tl.fromTo("#rp5", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 38.64);
+      tl.fromTo("#rp6", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 39.08);
+      tl.fromTo("#rp7", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 39.52);
+      tl.fromTo("#rp8", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 39.96);
+      tl.fromTo("#rp9", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 40.4);
+      tl.fromTo("#rp0", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 40.84);
+      tl.fromTo("#rp1", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 41.29);
+      tl.fromTo("#rp2", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 41.73);
+      tl.fromTo("#rp3", { scale: 0.15, opacity: 0.85 }, { scale: 1, opacity: 0, duration: 1.1, ease: "power2.out", immediateRender: false }, 42.17);
+      tl.fromTo("#title-in", { opacity: 1 }, { opacity: 1, duration: 0.01 }, 0);
+      tl.fromTo("#tc0", { y: 0 }, { y: -14, duration: 0.22, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0.08);
+      tl.fromTo("#tc1", { y: 0 }, { y: -14, duration: 0.22, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0.15);
+      tl.fromTo("#tc2", { y: 0 }, { y: -14, duration: 0.22, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0.22);
+      tl.fromTo("#tc3", { y: 0 }, { y: -14, duration: 0.22, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0.29);
+      tl.fromTo("#tc4", { y: 0 }, { y: -14, duration: 0.22, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0.36);
+      tl.fromTo("#tc5", { y: 0 }, { y: -14, duration: 0.22, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0.43);
+      tl.fromTo("#tc6", { y: 0 }, { y: -14, duration: 0.22, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0.5);
+      tl.to("#title-in", { opacity: 0, y: -60, filter: "blur(10px)", duration: 0.25, ease: "power3.in" }, 0.98);
+      tl.fromTo("#end-in", { opacity: 0, y: 40, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, ease: "power3.out" }, 39.9);
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
