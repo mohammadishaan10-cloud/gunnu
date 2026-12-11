@@ -1,62 +1,25 @@
-"""Build the TS SSC Class X English glossary / synonyms / antonyms PDF.
+"""Build the TS SSC Class X English glossary / synonyms / antonyms PDF
+(with Telugu meanings). Renders HTML with headless Chromium so Telugu
+script is shaped correctly.
 
 Usage: python3 build_pdf.py [output.pdf]
 """
+import html
+import subprocess
 import sys
 from pathlib import Path
 
-from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle
-from reportlab.lib.units import mm
-from reportlab.pdfbase import pdfmetrics
-from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import (KeepTogether, PageBreak, Paragraph, SimpleDocTemplate,
-                                Spacer, Table, TableStyle)
-
-sys.path.insert(0, str(Path(__file__).parent))
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 from data import UNITS  # noqa: E402
+from te import telugu  # noqa: E402
 
-FONT_DIR = "/usr/share/fonts/truetype/liberation/"
-pdfmetrics.registerFont(TTFont("DV", FONT_DIR + "LiberationSans-Regular.ttf"))
-pdfmetrics.registerFont(TTFont("DV-B", FONT_DIR + "LiberationSans-Bold.ttf"))
-pdfmetrics.registerFont(TTFont("DV-I", FONT_DIR + "LiberationSans-Italic.ttf"))
-pdfmetrics.registerFontFamily("DV", normal="DV", bold="DV-B", italic="DV-I")
-
-NAVY = colors.HexColor("#1F3A5F")
-TEAL = colors.HexColor("#2C7A7B")
-LIGHT = colors.HexColor("#EEF3F8")
-LIGHT2 = colors.HexColor("#E8F4F4")
-GRID = colors.HexColor("#B8C4D0")
-
-S = {
-    "title": ParagraphStyle("title", fontName="DV-B", fontSize=24, leading=30,
-                            alignment=TA_CENTER, textColor=NAVY),
-    "sub": ParagraphStyle("sub", fontName="DV", fontSize=13, leading=18,
-                          alignment=TA_CENTER, textColor=colors.black),
-    "note": ParagraphStyle("note", fontName="DV", fontSize=9.5, leading=13.5),
-    "h_unit": ParagraphStyle("h_unit", fontName="DV-B", fontSize=17, leading=22,
-                             textColor=colors.white),
-    "h_lesson": ParagraphStyle("h_lesson", fontName="DV-B", fontSize=13.5, leading=17,
-                               textColor=NAVY, spaceBefore=6),
-    "author": ParagraphStyle("author", fontName="DV-I", fontSize=9, leading=12,
-                             textColor=colors.HexColor("#555555"), spaceAfter=4),
-    "h_sec": ParagraphStyle("h_sec", fontName="DV-B", fontSize=10.5, leading=14,
-                            textColor=TEAL, spaceBefore=6, spaceAfter=3),
-    "cell": ParagraphStyle("cell", fontName="DV", fontSize=8.6, leading=11),
-    "cellb": ParagraphStyle("cellb", fontName="DV-B", fontSize=8.6, leading=11),
-    "th": ParagraphStyle("th", fontName="DV-B", fontSize=8.8, leading=11,
-                         textColor=colors.white),
-    "toc_u": ParagraphStyle("toc_u", fontName="DV-B", fontSize=10.5, leading=14),
-    "toc_l": ParagraphStyle("toc_l", fontName="DV", fontSize=9.8, leading=13),
-}
-
-PAGE_W = A4[0] - 30 * mm
+LIB = "/usr/share/fonts/truetype/liberation/"
+FONTS = HERE / "fonts"
 
 
 def esc(t):
-    return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return html.escape(t, quote=False)
 
 
 def parse(block, n):
@@ -68,122 +31,130 @@ def parse(block, n):
     return rows
 
 
-def make_table(header, rows, widths, head_color, stripe):
-    data = [[Paragraph(h, S["th"]) for h in header]]
+CSS = f"""
+@font-face {{ font-family: LS; src: url('file://{LIB}LiberationSans-Regular.ttf'); }}
+@font-face {{ font-family: LS; font-weight: bold; src: url('file://{LIB}LiberationSans-Bold.ttf'); }}
+@font-face {{ font-family: LS; font-style: italic; src: url('file://{LIB}LiberationSans-Italic.ttf'); }}
+@font-face {{ font-family: NotoTe; src: url('file://{FONTS}/NotoSansTelugu-Regular.ttf'); }}
+@font-face {{ font-family: NotoTe; font-weight: bold; src: url('file://{FONTS}/NotoSansTelugu-Bold.ttf'); }}
+body {{ font-family: LS, NotoTe, sans-serif; font-size: 8.6pt; line-height: 1.28; color: #000; margin: 0; }}
+.te {{ font-family: NotoTe, LS, sans-serif; font-size: 8.8pt; line-height: 1.35; color: #5A2A00; }}
+.cover {{ text-align: center; padding-top: 40mm; page-break-after: always; }}
+.cover h1 {{ font-size: 24pt; color: #1F3A5F; margin: 0 0 10px; }}
+.cover .sub {{ font-size: 13pt; margin: 4px 0; }}
+.note {{ text-align: left; border: 1px solid #2C7A7B; background: #E8F4F4; padding: 8px 10px;
+        font-size: 9.5pt; line-height: 1.45; margin-top: 26mm; }}
+.toc {{ page-break-after: always; }}
+.toc h1 {{ text-align: center; font-size: 24pt; color: #1F3A5F; margin: 0 0 16px; }}
+.toc .u {{ font-weight: bold; font-size: 10.5pt; margin: 10px 0 3px; }}
+.toc .l {{ font-size: 9.8pt; margin: 2px 0 2px 22px; }}
+.unit {{ page-break-before: always; background: #1F3A5F; color: #fff; font-weight: bold;
+        font-size: 17pt; padding: 7px 9px; margin-bottom: 8px; }}
+.unit.first {{ page-break-before: auto; }}
+h2 {{ font-size: 13.5pt; color: #1F3A5F; margin: 10px 0 1px; }}
+.author {{ font-style: italic; font-size: 9pt; color: #555; margin-bottom: 4px; }}
+h3 {{ font-size: 10.5pt; color: #2C7A7B; margin: 7px 0 3px; break-after: avoid; }}
+.lesson-head {{ break-inside: avoid; break-after: avoid; }}
+table {{ width: 100%; border-collapse: collapse; margin-bottom: 4px; table-layout: fixed; }}
+th {{ color: #fff; text-align: left; font-size: 8.8pt; padding: 3px 4px; border: 0.6px solid #B8C4D0; }}
+td {{ border: 0.6px solid #B8C4D0; padding: 2.5px 4px; vertical-align: top; }}
+tr {{ break-inside: avoid; }}
+td.w {{ font-weight: bold; }}
+table.g th {{ background: #1F3A5F; }}
+table.g tr:nth-child(even) td {{ background: #EEF3F8; }}
+table.v th {{ background: #2C7A7B; }}
+table.v tr:nth-child(even) td {{ background: #E8F4F4; }}
+.gap {{ height: 14px; }}
+"""
+
+TE_MARK = "\x00te:"
+
+
+def table(cls, header, widths, rows):
+    cols = "".join(f'<col style="width:{w}%">' for w in widths)
+    head = "".join(f"<th>{h}</th>" for h in header)
+    body = []
     for r in rows:
-        data.append([Paragraph(esc(c), S["cellb"] if i == 0 else S["cell"])
-                     for i, c in enumerate(r)])
-    t = Table(data, colWidths=[w * PAGE_W for w in widths], repeatRows=1)
-    style = [
-        ("BACKGROUND", (0, 0), (-1, 0), head_color),
-        ("GRID", (0, 0), (-1, -1), 0.4, GRID),
-        ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("TOPPADDING", (0, 0), (-1, -1), 2.5),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
-        ("LEFTPADDING", (0, 0), (-1, -1), 4),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-    ]
-    for i in range(1, len(data)):
-        if i % 2 == 0:
-            style.append(("BACKGROUND", (0, i), (-1, i), stripe))
-    t.setStyle(TableStyle(style))
-    return t
+        cells = []
+        for i, c in enumerate(r):
+            if c.startswith(TE_MARK):
+                cells.append(f'<td class="te">{esc(c[len(TE_MARK):])}</td>')
+            else:
+                cells.append(f'<td class="{"w" if i == 0 else ""}">{esc(c)}</td>')
+        body.append("<tr>" + "".join(cells) + "</tr>")
+    return (f'<table class="{cls}"><colgroup>{cols}</colgroup><thead><tr>{head}</tr></thead>'
+            f'<tbody>{"".join(body)}</tbody></table>')
 
 
-def unit_banner(u):
-    t = Table([[Paragraph(f"Unit {u['no']}: {u['theme']}", S["h_unit"])]],
-              colWidths=[PAGE_W])
-    t.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, -1), NAVY),
-        ("TOPPADDING", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
-        ("LEFTPADDING", (0, 0), (-1, -1), 8),
-    ]))
-    return t
+def build_html():
+    out = [f"<!DOCTYPE html><html><head><meta charset='utf-8'><style>{CSS}</style></head><body>"]
+    out.append("""
+<div class="cover">
+  <h1>Class X English</h1>
+  <div class="sub"><i>Our World through English</i></div>
+  <div class="sub">Telangana State SSC Syllabus (SCERT Telangana)</div>
+  <div style="height:12mm"></div>
+  <h1>Glossary, Meanings, Synonyms &amp; Antonyms</h1>
+  <div class="sub">with Telugu meanings <span class="te" style="font-size:13pt;color:#000">(తెలుగు అర్థాలతో)</span></div>
+  <div class="sub">All 8 Units - 24 Lessons (A, B and C Reading)</div>
+  <div class="note"><b>How to use this book</b><br>
+  For every lesson you will find two tables:<br>
+  1. <b>Glossary</b>: the words and meanings exactly as given at the end of the lesson in the
+  textbook, with the Telugu meaning added.<br>
+  2. <b>Meanings, Synonyms &amp; Antonyms</b>: important words from the lesson (including the
+  textbook glossary words and words used in the vocabulary exercises) with their meaning in the
+  lesson, Telugu meaning, synonyms and antonyms. A dash (-) means the word has no common antonym.<br><br>
+  Abbreviations: n = noun, v = verb, adj = adjective, adv = adverb, phr = phrase,
+  phr.v = phrasal verb, n.phr = noun phrase, interj = interjection.</div>
+</div>""")
 
-
-def footer(canvas, doc):
-    canvas.saveState()
-    canvas.setFont("DV", 8)
-    canvas.setFillColor(colors.HexColor("#666666"))
-    canvas.drawString(15 * mm, 10 * mm,
-                      "TS SSC Class X English - Glossary, Synonyms & Antonyms")
-    canvas.drawRightString(A4[0] - 15 * mm, 10 * mm, f"Page {doc.page}")
-    canvas.restoreState()
-
-
-def build(out):
-    story = []
-    # Cover
-    story += [Spacer(1, 45 * mm),
-              Paragraph("Class X English", S["title"]),
-              Spacer(1, 4 * mm),
-              Paragraph("<i>Our World through English</i>", S["sub"]),
-              Paragraph("Telangana State SSC Syllabus (SCERT Telangana)", S["sub"]),
-              Spacer(1, 12 * mm),
-              Paragraph("Glossary, Meanings, Synonyms &amp; Antonyms", S["title"]),
-              Spacer(1, 6 * mm),
-              Paragraph("All 8 Units - 24 Lessons (A, B and C Reading)", S["sub"]),
-              Spacer(1, 30 * mm)]
-    note = ("<b>How to use this book</b><br/>"
-            "For every lesson you will find two tables:<br/>"
-            "1. <b>Glossary</b>: the words and meanings exactly as given at the end of "
-            "the lesson in the textbook.<br/>"
-            "2. <b>Meanings, Synonyms &amp; Antonyms</b>: important words from the lesson "
-            "(including the textbook glossary words and words used in the vocabulary "
-            "exercises) with their meaning in the lesson, synonyms and antonyms. "
-            "A dash (-) means the word has no common antonym.<br/><br/>"
-            "Abbreviations: n = noun, v = verb, adj = adjective, adv = adverb, "
-            "phr = phrase, phr.v = phrasal verb, n.phr = noun phrase, interj = interjection.")
-    nt = Table([[Paragraph(note, S["note"])]], colWidths=[PAGE_W])
-    nt.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.8, TEAL),
-                            ("BACKGROUND", (0, 0), (-1, -1), LIGHT2),
-                            ("LEFTPADDING", (0, 0), (-1, -1), 8),
-                            ("RIGHTPADDING", (0, 0), (-1, -1), 8),
-                            ("TOPPADDING", (0, 0), (-1, -1), 6),
-                            ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
-    story += [nt, PageBreak()]
-
-    # Contents
-    story.append(Paragraph("Contents", S["title"]))
-    story.append(Spacer(1, 6 * mm))
+    out.append('<div class="toc"><h1>Contents</h1>')
     count = 0
     for u in UNITS:
-        story.append(Paragraph(f"Unit {u['no']}: {u['theme']}", S["toc_u"]))
+        out.append(f'<div class="u">Unit {u["no"]}: {esc(u["theme"])}</div>')
         for l in u["lessons"]:
             count += 1
-            story.append(Paragraph(
-                f"&nbsp;&nbsp;&nbsp;&nbsp;{count:>2}. &nbsp;{l['part']}. Reading - "
-                f"{esc(l['title'])} - <b>{esc(l['author'])}</b>",
-                S["toc_l"]))
-        story.append(Spacer(1, 3 * mm))
-    assert count == 24, count
-    story.append(PageBreak())
+            out.append(f'<div class="l">{count}. &nbsp;{l["part"]}. Reading - {esc(l["title"])}'
+                       f' - <b>{esc(l["author"])}</b></div>')
+    assert count == 24
+    out.append("</div>")
 
-    # Units
+    n = 0
     for ui, u in enumerate(UNITS):
-        if ui:
-            story.append(PageBreak())
-        story += [unit_banner(u), Spacer(1, 3 * mm)]
+        out.append(f'<div class="unit{" first" if ui == 0 else ""}">'
+                   f'Unit {u["no"]}: {esc(u["theme"])}</div>')
         for l in u["lessons"]:
-            head = [Paragraph(f"{l['part']}. Reading: {esc(l['title'])}", S["h_lesson"]),
-                    Paragraph(esc(l["author"]), S["author"]),
-                    Paragraph("Glossary (as given in the textbook)", S["h_sec"])]
-            g = make_table(["Word", "Part of speech", "Meaning"],
-                           parse(l["glossary"], 3), [0.22, 0.12, 0.66], NAVY, LIGHT)
-            story.append(KeepTogether(head + [g]))
-            v = make_table(["Word", "Meaning in the lesson", "Synonyms", "Antonyms"],
-                           parse(l["vocab"], 4), [0.18, 0.32, 0.28, 0.22], TEAL, LIGHT2)
-            story.append(KeepTogether([
-                Paragraph("Meanings, Synonyms &amp; Antonyms", S["h_sec"])]) )
-            story += [v, Spacer(1, 6 * mm)]
+            n += 1
+            g = [[w, p, m, TE_MARK + telugu(w, n)] for w, p, m in parse(l["glossary"], 3)]
+            v = [[w, m, TE_MARK + telugu(w, n), s, a] for w, m, s, a in parse(l["vocab"], 4)]
+            out.append('<div class="lesson-head">'
+                       f'<h2>{l["part"]}. Reading: {esc(l["title"])}</h2>'
+                       f'<div class="author">{esc(l["author"])}</div>'
+                       '<h3>Glossary (as given in the textbook)</h3></div>')
+            out.append(table("g", ["Word", "Part of speech", "Meaning", "Telugu meaning"],
+                             [17, 9, 46, 28], g))
+            out.append('<h3>Meanings, Synonyms &amp; Antonyms</h3>')
+            out.append(table("v", ["Word", "Meaning in the lesson", "Telugu meaning",
+                                   "Synonyms", "Antonyms"], [14, 24, 22, 22, 18], v))
+            out.append('<div class="gap"></div>')
+    out.append("</body></html>")
+    return "".join(out)
 
-    doc = SimpleDocTemplate(out, pagesize=A4, leftMargin=15 * mm, rightMargin=15 * mm,
-                            topMargin=14 * mm, bottomMargin=16 * mm,
-                            title="TS SSC Class X English - Glossary, Synonyms & Antonyms",
-                            author="Study material")
-    doc.build(story, onFirstPage=lambda c, d: None, onLaterPages=footer)
+
+def build(pdf_path):
+    html_path = HERE / "_build.html"
+    html_path.write_text(build_html(), encoding="utf-8")
+    footer = ("<div style='font-family:Liberation Sans,sans-serif;font-size:8px;color:#666;"
+              "width:100%;padding:0 15mm;display:flex;justify-content:space-between'>"
+              "<span>TS SSC Class X English - Glossary, Synonyms &amp; Antonyms "
+              "(with Telugu meanings)</span>"
+              "<span>Page <span class='pageNumber'></span></span></div>")
+    try:
+        subprocess.run(["node", str(HERE / "html_to_pdf.js"), str(html_path),
+                        str(Path(pdf_path).resolve()), footer], check=True)
+    finally:
+        html_path.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
-    build(sys.argv[1] if len(sys.argv) > 1 else
-          str(Path(__file__).parent / "TS_SSC_Class10_English_Glossary.pdf"))
+    build(sys.argv[1] if len(sys.argv) > 1 else HERE / "TS_SSC_Class10_English_Glossary.pdf")
