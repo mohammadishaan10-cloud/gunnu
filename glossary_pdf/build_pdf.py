@@ -68,7 +68,7 @@ table.v tr:nth-child(even) td {{ background: #E8F4F4; }}
 
 @font-face {{ font-family: LSerif; font-style: italic; src: url('file://{LIB}LiberationSerif-Italic.ttf'); }}
 @font-face {{ font-family: LSerif; font-weight: bold; src: url('file://{LIB}LiberationSerif-Bold.ttf'); }}
-.moti {{ height: 262mm; page-break-after: always; box-sizing: border-box; border: 2.5px solid #000;
+.moti {{ height: 262mm; page-break-before: always; box-sizing: border-box; border: 2.5px solid #000;
         padding: 3px; text-align: center; color: #000; }}
 .moti .frame {{ height: 100%; box-sizing: border-box; border: 0.8px solid #000; padding: 22mm 18mm 0; position: relative; }}
 .moti .small {{ font-size: 10pt; letter-spacing: 3px; font-weight: bold; }}
@@ -127,19 +127,6 @@ def build_html():
   phr.v = phrasal verb, n.phr = noun phrase, interj = interjection.</div>
 </div>""")
 
-    out.append('''
-<div class="moti"><div class="frame">
-  <div class="small">A MESSAGE FOR EVERY CLASS X STUDENT</div>
-  <div class="rule"></div>
-  <div class="head">Dream Big.<br>Study Smart.</div>
-  <div class="target"><div class="n">100/100</div><div class="t">MY TARGET</div></div>
-  <div class="quote"><span class="qm">&ldquo;</span>
-    Dream big, study smart, write with confidence, and let your results speak louder than your words.
-    Class 10 is not just an exam; it&rsquo;s an opportunity to prove your potential.
-    Aim for 100/100, because excellence begins with the belief that you can achieve it!&rdquo;
-  </div>
-  <div class="slogan">One Goal. One Dream. 100/100. No Excuses. <span class="e">&#128218;&#127942;</span></div>
-</div></div>''')
     out.append('<div class="toc"><h1>Contents</h1>')
     count = 0
     for u in UNITS:
@@ -169,6 +156,19 @@ def build_html():
             out.append(table("v", ["Word", "Meaning in the lesson", "Telugu meaning",
                                    "Synonyms", "Antonyms"], [14, 24, 22, 22, 18], v))
             out.append('<div class="gap"></div>')
+    out.append('''
+<div class="moti"><div class="frame">
+  <div class="small">A MESSAGE FOR EVERY CLASS X STUDENT</div>
+  <div class="rule"></div>
+  <div class="head">Dream Big.<br>Study Smart.</div>
+  <div class="target"><div class="n">100/100</div><div class="t">MY TARGET</div></div>
+  <div class="quote"><span class="qm">&ldquo;</span>
+    Dream big, study smart, write with confidence, and let your results speak louder than your words.
+    Class 10 is not just an exam; it&rsquo;s an opportunity to prove your potential.
+    Aim for 100/100, because excellence begins with the belief that you can achieve it!&rdquo;
+  </div>
+  <div class="slogan">One Goal. One Dream. 100/100. No Excuses. <span class="e">&#128218;&#127942;</span></div>
+</div></div>''')
     out.append("</body></html>")
     return "".join(out)
 
