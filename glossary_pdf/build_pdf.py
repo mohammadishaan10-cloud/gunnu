@@ -116,6 +116,7 @@ def build_html():
   <h1>Glossary, Meanings, Synonyms &amp; Antonyms</h1>
   <div class="sub">with Telugu meanings <span class="te" style="font-size:13pt;color:#000">(తెలుగు అర్థాలతో)</span></div>
   <div class="sub">All 8 Units - 24 Lessons (A, B and C Reading)</div>
+  <div style="font-size:17pt;font-weight:bold;color:#1F3A5F;margin-top:12mm">By Ravi Teja Sunkari</div>
   <div class="note"><b>How to use this book</b><br>
   For every lesson you will find two tables:<br>
   1. <b>Glossary</b>: the words and meanings exactly as given at the end of the lesson in the
