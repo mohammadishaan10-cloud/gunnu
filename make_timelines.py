@@ -17,7 +17,8 @@ H2 = ParagraphStyle("h2", fontName="Helvetica-Bold", fontSize=12.5, textColor=SA
 CELL = ParagraphStyle("cell", fontName="Helvetica", fontSize=9.5, leading=12.5)
 DATE = ParagraphStyle("date", parent=CELL, fontName="Helvetica-Bold", textColor=NAVY)
 HEAD = ParagraphStyle("head", parent=CELL, fontName="Helvetica-Bold", textColor=colors.white)
-TOC = ParagraphStyle("toc", fontName="Helvetica", fontSize=12, leading=22)
+TOC = ParagraphStyle("toc", fontName="Helvetica", fontSize=21, leading=58, leftIndent=6 * mm)
+TOC_H = ParagraphStyle("toch", parent=H1, fontSize=36, leading=42, spaceAfter=10)
 
 # ---------------------------------------------------------------- data
 # Each section: (title, subtitle, [(subheading or None, [(date, event), ...]), ...], header labels)
@@ -426,9 +427,9 @@ def build(path):
     s = [NextPageTemplate("body"), PageBreak()]
 
     names = [x[0] for x in SECTIONS] + ["Important Days of India", "Important International Days"]
-    s += [Paragraph("Contents", H1), Spacer(1, 8)]
+    s += [Spacer(1, 10), Paragraph("Contents", TOC_H), Spacer(1, 16)]
     for i, n in enumerate(names, 1):
-        s.append(Paragraph(f"<font color='#E8892B'><b>{i:02d}</b></font>&nbsp;&nbsp;&nbsp;{n}", TOC))
+        s.append(Paragraph(f"<font color='#E8892B'><b>{i:02d}</b></font>&nbsp;&nbsp;&nbsp;&nbsp;{n}", TOC))
     s.append(PageBreak())
 
     two = [32 * mm, W - 32 * mm]
