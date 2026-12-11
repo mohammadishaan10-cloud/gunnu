@@ -68,46 +68,21 @@ table.v tr:nth-child(even) td {{ background: #E8F4F4; }}
 
 @font-face {{ font-family: LSerif; font-style: italic; src: url('file://{LIB}LiberationSerif-Italic.ttf'); }}
 @font-face {{ font-family: LSerif; font-weight: bold; src: url('file://{LIB}LiberationSerif-Bold.ttf'); }}
-.moti {{ position: relative; height: 262mm; overflow: hidden; page-break-after: always; border-radius: 14px;
-        background: linear-gradient(160deg, #0F1C3F 0%, #1F3A5F 45%, #4B2A7B 100%); color: #fff;
-        text-align: center; font-family: LS, sans-serif; }}
-.moti .blob {{ position: absolute; border-radius: 50%; }}
-.moti .b1 {{ width: 120mm; height: 120mm; top: -40mm; right: -40mm;
-            background: radial-gradient(circle, rgba(255,200,60,0.35), rgba(255,200,60,0) 70%); }}
-.moti .b2 {{ width: 140mm; height: 140mm; bottom: -60mm; left: -50mm;
-            background: radial-gradient(circle, rgba(64,196,200,0.30), rgba(64,196,200,0) 70%); }}
-.moti .stars {{ position: absolute; inset: 0; background-image:
-            radial-gradient(1.2px 1.2px at 12% 18%, #fff 50%, transparent 51%),
-            radial-gradient(1px 1px at 82% 12%, #fff 50%, transparent 51%),
-            radial-gradient(1.4px 1.4px at 68% 32%, #ffe08a 50%, transparent 51%),
-            radial-gradient(1px 1px at 22% 46%, #fff 50%, transparent 51%),
-            radial-gradient(1.3px 1.3px at 90% 58%, #ffe08a 50%, transparent 51%),
-            radial-gradient(1px 1px at 8% 76%, #fff 50%, transparent 51%),
-            radial-gradient(1.2px 1.2px at 55% 88%, #fff 50%, transparent 51%),
-            radial-gradient(1px 1px at 38% 8%, #ffe08a 50%, transparent 51%); opacity: .8; }}
-.moti .inner {{ position: relative; padding: 16mm 16mm 0; }}
-.moti .pill {{ display: inline-block; padding: 5px 16px; border: 1.5px solid #F6C744; border-radius: 30px;
-              color: #F6C744; font-weight: bold; font-size: 10pt; letter-spacing: 2px; }}
-.moti .head {{ font-weight: bold; font-size: 34pt; line-height: 1.12; margin: 9mm 0 0; }}
-.moti .head span {{ color: #F6C744; }}
-.moti .badge {{ width: 58mm; height: 58mm; margin: 9mm auto 0; border-radius: 50%;
-               background: radial-gradient(circle at 35% 30%, #FFE38A, #F6C744 45%, #C98A0B 100%);
-               box-shadow: 0 0 0 5px rgba(246,199,68,.25), 0 0 0 11px rgba(246,199,68,.10);
-               display: flex; flex-direction: column; align-items: center; justify-content: center; color: #3A2400; }}
-.moti .badge .n {{ font-weight: bold; font-size: 36pt; line-height: 1; }}
-.moti .badge .t {{ font-weight: bold; font-size: 9pt; letter-spacing: 3px; margin-top: 4px; }}
-.moti .quote {{ position: relative; margin: 11mm auto 0; max-width: 150mm; padding: 9mm 11mm 8mm;
-               background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.22); border-radius: 12px;
-               font-family: LSerif, serif; font-style: italic; font-size: 14.5pt; line-height: 1.55; }}
-.moti .quote .qm {{ position: absolute; top: -9mm; left: 50%; transform: translateX(-50%);
-                   font-family: LSerif, serif; font-weight: bold; font-style: normal; font-size: 54pt; color: #F6C744; line-height: 1; }}
-.moti .quote b {{ color: #F6C744; font-style: italic; }}
-.moti .chips {{ margin-top: 9mm; }}
-.moti .chip {{ display: inline-block; margin: 0 3px 6px; padding: 5px 12px; border-radius: 20px;
-              background: rgba(64,196,200,0.18); border: 1px solid rgba(64,196,200,0.6); font-size: 9.5pt; font-weight: bold; }}
-.moti .slogan {{ position: absolute; left: 0; right: 0; bottom: 0; padding: 9mm 10mm 10mm;
-                background: linear-gradient(90deg, #C98A0B, #F6C744, #C98A0B); color: #2A1A00;
-                font-weight: bold; font-size: 17pt; letter-spacing: .5px; }}
+.moti {{ height: 262mm; page-break-after: always; box-sizing: border-box; border: 2.5px solid #000;
+        padding: 3px; text-align: center; color: #000; }}
+.moti .frame {{ height: 100%; box-sizing: border-box; border: 0.8px solid #000; padding: 22mm 18mm 0; position: relative; }}
+.moti .small {{ font-size: 10pt; letter-spacing: 3px; font-weight: bold; }}
+.moti .rule {{ width: 40mm; border-top: 1.2px solid #000; margin: 6mm auto; }}
+.moti .head {{ font-family: LSerif, serif; font-weight: bold; font-size: 32pt; line-height: 1.2; margin: 6mm 0 0; }}
+.moti .target {{ width: 46mm; height: 46mm; margin: 12mm auto 0; border: 2px solid #000; border-radius: 50%;
+               display: flex; flex-direction: column; align-items: center; justify-content: center; }}
+.moti .target .n {{ font-weight: bold; font-size: 28pt; line-height: 1; }}
+.moti .target .t {{ font-size: 8.5pt; letter-spacing: 3px; margin-top: 5px; }}
+.moti .quote {{ margin: 14mm auto 0; max-width: 140mm; font-family: LSerif, serif; font-style: italic;
+               font-size: 14pt; line-height: 1.65; }}
+.moti .quote .qm {{ font-family: LSerif, serif; font-weight: bold; font-style: normal; font-size: 40pt; line-height: .6; display: block; margin-bottom: 4mm; }}
+.moti .slogan {{ position: absolute; left: 18mm; right: 18mm; bottom: 22mm; border-top: 1.2px solid #000;
+                border-bottom: 1.2px solid #000; padding: 5mm 0; font-weight: bold; font-size: 15pt; }}
 .moti .slogan .e {{ font-family: 'Noto Color Emoji'; font-weight: normal; }}
 """
 
@@ -153,21 +128,18 @@ def build_html():
 </div>""")
 
     out.append('''
-<div class="moti">
-  <div class="blob b1"></div><div class="blob b2"></div><div class="stars"></div>
-  <div class="inner">
-    <div class="pill">A MESSAGE FOR EVERY CLASS X STUDENT</div>
-    <div class="head">Dream Big.<br><span>Study Smart.</span></div>
-    <div class="badge"><div class="n">100/100</div><div class="t">MY TARGET</div></div>
-    <div class="quote"><div class="qm">&ldquo;</div>
-      <b>Dream big, study smart, write with confidence,</b> and let your results speak louder than your words.
-      Class 10 is not just an exam; it&rsquo;s an opportunity to prove your potential.
-      <b>Aim for 100/100,</b> because excellence begins with the belief that you can achieve it!&rdquo;
-    </div>
-    <div class="chips"><span class="chip">Dream Big</span><span class="chip">Study Smart</span><span class="chip">Write with Confidence</span><span class="chip">Let Results Speak</span></div>
+<div class="moti"><div class="frame">
+  <div class="small">A MESSAGE FOR EVERY CLASS X STUDENT</div>
+  <div class="rule"></div>
+  <div class="head">Dream Big.<br>Study Smart.</div>
+  <div class="target"><div class="n">100/100</div><div class="t">MY TARGET</div></div>
+  <div class="quote"><span class="qm">&ldquo;</span>
+    Dream big, study smart, write with confidence, and let your results speak louder than your words.
+    Class 10 is not just an exam; it&rsquo;s an opportunity to prove your potential.
+    Aim for 100/100, because excellence begins with the belief that you can achieve it!&rdquo;
   </div>
   <div class="slogan">One Goal. One Dream. 100/100. No Excuses. <span class="e">&#128218;&#127942;</span></div>
-</div>''')
+</div></div>''')
     out.append('<div class="toc"><h1>Contents</h1>')
     count = 0
     for u in UNITS:
