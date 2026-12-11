@@ -153,7 +153,7 @@ def build(out):
             count += 1
             story.append(Paragraph(
                 f"&nbsp;&nbsp;&nbsp;&nbsp;{count:>2}. &nbsp;{l['part']}. Reading - "
-                f"{esc(l['title'])} &nbsp;<font name='DV-B' color='#7A2E00' backColor='#FFE98A'>&nbsp;{esc(l['author'])}&nbsp;</font>",
+                f"{esc(l['title'])} - <b>{esc(l['author'])}</b>",
                 S["toc_l"]))
         story.append(Spacer(1, 3 * mm))
     assert count == 24, count
