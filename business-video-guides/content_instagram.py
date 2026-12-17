@@ -6,6 +6,12 @@ plus the line the narrator says while that card appears.
   ("example", "Label", "body\nlines", "narr") -> example box under the cards
 """
 
+THEME = {
+    "orientation": "portrait",          # 1080x1920, Reel-ready
+    "colors": [(131, 58, 180), (225, 48, 108), (252, 176, 69)],
+    "out": "instagram-for-business-guide.mp4",
+}
+
 TITLE = {
     "kicker": "STEP-BY-STEP GUIDE",
     "line1": "Instagram",
