@@ -25,8 +25,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 WORK = os.environ.get("WORK_DIR", os.path.join(HERE, ".build"))
-VOICE = os.path.join(WORK, "en_US-lessac-medium.onnx")
-VOICE_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/"
+VOICE_BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main/"
 
 FPS = 30
 LEAD, GAP, TAIL, XF, REVEAL = 0.55, 0.35, 0.7, 0.45, 0.45
@@ -251,13 +250,17 @@ def draw_subtitle(img, text):
 # ---------------------------------------------------------------- narration
 def synthesize(lines):
     os.makedirs(WORK, exist_ok=True)
-    if not os.path.exists(VOICE):
+    vname = C.THEME.get("voice", "en_US-lessac-medium")    # Piper voice, e.g. hi_IN-priyamvada-medium
+    locale, speaker, quality = vname.split("-")
+    voice_path = os.path.join(WORK, vname + ".onnx")
+    url = f"{VOICE_BASE}{locale.split('_')[0]}/{locale}/{speaker}/{quality}/{vname}.onnx"
+    if not os.path.exists(voice_path):
         for ext in ("", ".json"):
-            print("downloading voice", ext)
-            urllib.request.urlretrieve(VOICE_URL + os.path.basename(VOICE) + ext, VOICE + ext)
+            print("downloading voice", vname + ext)
+            urllib.request.urlretrieve(url + ext, voice_path + ext)
     from piper_tts import PiperVoice
     from piper_tts.config import SynthesisConfig
-    voice = PiperVoice.load(VOICE)
+    voice = PiperVoice.load(voice_path)
     cfg = SynthesisConfig(length_scale=1.02)
     clips, rate = [], 22050
     for text in lines:
@@ -485,8 +488,13 @@ def main(name):
     out = os.path.join(HERE, C.THEME["out"])
     scenes = build_scenes()
     lines = [b for sc in scenes for b in sc["beats"]]
-    print(f"[{name}] synthesizing {len(lines)} narration lines…")
-    clips, rate = synthesize(lines)
+    # A content file may supply AUDIO: the spoken lines (e.g. Hindi), one per beat.
+    # The screen and subtitles keep showing the beats' own text.
+    spoken = getattr(C, "AUDIO", lines)
+    if len(spoken) != len(lines):
+        sys.exit(f"AUDIO has {len(spoken)} lines but the video has {len(lines)} beats")
+    print(f"[{name}] synthesizing {len(spoken)} narration lines…")
+    clips, rate = synthesize(spoken)
     total = layout_timeline(scenes, clips, rate)
     print(f"video length: {total:.1f}s")
     wav = build_audio(scenes, total, rate)
@@ -543,5 +551,5 @@ def main(name):
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or not os.path.exists(os.path.join(HERE, f"content_{sys.argv[1]}.py")):
-        sys.exit("usage: make_video.py instagram|youtube")
+        sys.exit("usage: make_video.py instagram|youtube|instagram_hi|youtube_hi")
     main(sys.argv[1])

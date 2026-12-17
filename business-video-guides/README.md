@@ -1,11 +1,15 @@
 # Business video guides: Instagram & YouTube
 
-Two narrated tutorial videos, each with subtitles burned in:
+Narrated tutorial videos, each with subtitles burned in:
 
 | Video | Format | Length |
 |---|---|---|
 | [`instagram-for-business-guide.mp4`](instagram-for-business-guide.mp4) | Vertical 1080×1920 (Reel-ready) | 4:32 |
 | [`youtube-for-business-guide.mp4`](youtube-for-business-guide.mp4) | Landscape 1920×1080 | 4:44 |
+| [`instagram-for-business-guide-hindi.mp4`](instagram-for-business-guide-hindi.mp4) | Vertical, **Hindi/Urdu voice-over** | 6:20 |
+| [`youtube-for-business-guide-hindi.mp4`](youtube-for-business-guide-hindi.mp4) | Landscape, **Hindi/Urdu voice-over** | 6:33 |
+
+The Hindi versions show exactly the same screens as the English ones (English text and English subtitles); only the narration is in everyday Hindustani, so Hindi and Urdu speakers can both follow it. The Hindi YouTube video has its own [chapter list](youtube-for-business-chapters-hindi.txt) because its timings are different. It can use the same thumbnail.
 
 For YouTube there is also a [thumbnail](youtube-for-business-thumbnail.png) (1280×720) and a [chapter list](youtube-for-business-chapters.txt) to paste into the video description.
 
@@ -52,11 +56,11 @@ Learn how to create a YouTube channel for your business, set it up for content c
 
 ## Rebuild or edit the videos
 
-The text and narration are in `content_instagram.py` and `content_youtube.py` (to use your own business name, change the "Bloom Bakery" examples there). Then run:
+The text and narration are in `content_instagram.py` and `content_youtube.py` (to use your own business name, change the "Bloom Bakery" examples there). The Hindi voice-over lines are in `content_instagram_hi.py` and `content_youtube_hi.py`, one line per on-screen card. Then run:
 
 ```bash
 pip install piper-tts pillow numpy   # also needs ffmpeg
-python3 make_video.py instagram      # or: youtube
+python3 make_video.py instagram      # or: youtube, instagram_hi, youtube_hi
 ```
 
-The first run downloads the Piper voice (about 60 MB).
+The first run downloads the Piper voice (about 60 MB; the Hindi voice is `hi_IN-priyamvada-medium`).
