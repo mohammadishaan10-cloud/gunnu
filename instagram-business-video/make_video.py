@@ -1,0 +1,480 @@
+#!/usr/bin/env python3
+"""Render the narrated "Instagram for Business" tutorial video.
+
+Output: a vertical 1080x1920 MP4 (also postable as a Reel), with a voice-over
+from Piper (offline neural TTS), animated step cards and burned-in subtitles.
+
+Usage:
+    pip install piper-tts pillow numpy
+    python3 make_video.py            # downloads the voice on first run
+Needs ffmpeg on PATH.
+"""
+import io
+import math
+import os
+import subprocess
+import sys
+import urllib.request
+import wave
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from content import OUTRO, RECAP, SLIDES, TITLE  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "instagram-for-business-guide.mp4")
+WORK = os.environ.get("WORK_DIR", os.path.join(HERE, ".build"))
+VOICE = os.path.join(WORK, "en_US-lessac-medium.onnx")
+VOICE_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/"
+
+W, H, FPS = 1080, 1920, 30
+LEAD, GAP, TAIL, XF, REVEAL = 0.55, 0.35, 0.7, 0.45, 0.45
+
+FONT_DIR = "/usr/share/fonts/opentype/inter/"
+def font(name, size):
+    return ImageFont.truetype(FONT_DIR + name + ".otf", size)
+
+F_TITLE = font("InterDisplay-Bold", 86)
+F_CHIP = font("Inter-Bold", 32)
+F_CARD = font("Inter-SemiBold", 44)
+F_CARD_S = font("Inter-SemiBold", 40)
+F_NUM = font("InterDisplay-Bold", 40)
+F_EX_HEAD = font("Inter-Bold", 42)
+F_EX = font("Inter-Regular", 38)
+F_SUB = font("Inter-Medium", 38)
+F_HERO1 = font("InterDisplay-Black", 156)
+F_HERO2 = font("InterDisplay-Bold", 112)
+F_HERO_SUB = font("Inter-Medium", 46)
+
+C1, C2, C3 = (131, 58, 180), (225, 48, 108), (252, 176, 69)
+BG = (13, 12, 20)
+CARD = (27, 26, 38)
+CARD_ACTIVE = (38, 32, 56)
+WHITE = (255, 255, 255)
+MUTED = (196, 194, 210)
+
+
+# ---------------------------------------------------------------- helpers
+def ease(x):
+    x = max(0.0, min(1.0, x))
+    return 1 - (1 - x) ** 3
+
+
+def gradient(w, h, diagonal=True):
+    """Purple -> pink -> orange gradient image."""
+    xs = np.linspace(0, 1, w)[None, :]
+    ys = np.linspace(0, 1, h)[:, None]
+    t = (xs * 0.75 + ys * 0.25) if diagonal else np.repeat(xs, h, 0)
+    t = np.broadcast_to(t, (h, w))
+    stops = np.array([C1, C2, C3], dtype=float)
+    seg = np.clip(t * 2, 0, 2)
+    i = np.minimum(seg.astype(int), 1)
+    f = (seg - i)[..., None]
+    rgb = stops[i] * (1 - f) + stops[i + 1] * f
+    return Image.fromarray(rgb.astype(np.uint8), "RGB")
+
+
+def wrap(text, fnt, max_w):
+    lines = []
+    for para in text.split("\n"):
+        words, cur = para.split(" "), ""
+        for wd in words:
+            trial = (cur + " " + wd).strip()
+            if fnt.getlength(trial) <= max_w or not cur:
+                cur = trial
+            else:
+                lines.append(cur)
+                cur = wd
+        lines.append(cur)
+    return lines
+
+
+def text_h(fnt):
+    a, d = fnt.getmetrics()
+    return a + d
+
+
+def gradient_text(img, xy, text, fnt, anchor="la"):
+    mask = Image.new("L", img.size, 0)
+    ImageDraw.Draw(mask).text(xy, text, font=fnt, fill=255, anchor=anchor)
+    img.paste(GRAD_FULL, (0, 0), mask)
+
+
+def make_background():
+    small = Image.new("RGB", (W // 8, H // 8), BG)
+    d = ImageDraw.Draw(small)
+    for (cx, cy, r, c) in [(0.05, 0.08, 70, C1), (1.0, 0.45, 80, C2), (0.1, 0.95, 70, C3)]:
+        x, y = cx * small.width, cy * small.height
+        d.ellipse([x - r, y - r, x + r, y + r], fill=tuple(int(v * 0.45 + b * 0.55) for v, b in zip(c, BG)))
+    small = small.filter(ImageFilter.GaussianBlur(28))
+    return small.resize((W, H), Image.BICUBIC)
+
+
+GRAD_FULL = gradient(W, H)
+BACKGROUND = make_background()
+
+
+def paste_layer(base, layer, x, y, alpha):
+    if alpha <= 0:
+        return
+    if alpha < 1:
+        a = layer.getchannel("A").point(lambda v: int(v * alpha))
+        layer = layer.copy()
+        layer.putalpha(a)
+    base.alpha_composite(layer, (int(x), int(y)))
+
+
+# ---------------------------------------------------------------- pieces
+def chip(text):
+    pad_x, h = 30, 64
+    w = int(F_CHIP.getlength(text)) + pad_x * 2
+    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, w - 1, h - 1], radius=h // 2, fill=255)
+    layer.paste(gradient(w, h, False), (0, 0), mask)
+    ImageDraw.Draw(layer).text((w / 2, h / 2 + 1), text, font=F_CHIP, fill=WHITE, anchor="mm")
+    return layer
+
+
+def card_layer(text, badge, active, compact=False):
+    """badge: an int for a numbered circle, or 'check'."""
+    fnt = F_CARD_S if compact else F_CARD
+    cw = 940
+    circle = 66 if compact else 76
+    pad_y = 22 if compact else 30
+    tx = 36 + circle + 30
+    lines = wrap(text, fnt, cw - tx - 36)
+    lh = int(text_h(fnt) * 1.12)
+    ch = max(circle + pad_y * 2, len(lines) * lh + pad_y * 2)
+    layer = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    if active:
+        m = Image.new("L", (cw, ch), 0)
+        ImageDraw.Draw(m).rounded_rectangle([0, 0, cw - 1, ch - 1], radius=30, fill=255)
+        layer.paste(gradient(cw, ch, False), (0, 0), m)
+        d.rounded_rectangle([3, 3, cw - 4, ch - 4], radius=27, fill=CARD_ACTIVE)
+    else:
+        d.rounded_rectangle([0, 0, cw - 1, ch - 1], radius=30, fill=CARD)
+    # badge
+    cy = ch // 2
+    bx0, by0 = 36, cy - circle // 2
+    m = Image.new("L", (circle, circle), 0)
+    ImageDraw.Draw(m).ellipse([0, 0, circle - 1, circle - 1], fill=255)
+    layer.paste(gradient(circle, circle), (bx0, by0), m)
+    if badge == "check":
+        s = circle
+        pts = [(bx0 + s * 0.28, by0 + s * 0.52), (bx0 + s * 0.44, by0 + s * 0.67), (bx0 + s * 0.73, by0 + s * 0.35)]
+        d.line(pts, fill=WHITE, width=7, joint="curve")
+    else:
+        d.text((bx0 + circle / 2, cy + 1), str(badge), font=F_NUM, fill=WHITE, anchor="mm")
+    # text
+    y = (ch - len(lines) * lh) / 2
+    for ln in lines:
+        d.text((tx, y), ln, font=fnt, fill=WHITE if active else MUTED)
+        y += lh
+    return layer
+
+
+def example_layer(label, body, active):
+    cw = 940
+    lines = []
+    for i, para in enumerate(body.split("\n")):
+        f = F_EX_HEAD if i == 0 else F_EX
+        for ln in wrap(para, f, cw - 100):
+            lines.append((ln, f))
+    lh_total = sum(int(text_h(f) * 1.2) for _, f in lines)
+    ch = 60 + 40 + lh_total + 36
+    layer = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    if active:
+        m = Image.new("L", (cw, ch), 0)
+        ImageDraw.Draw(m).rounded_rectangle([0, 0, cw - 1, ch - 1], radius=30, fill=255)
+        layer.paste(gradient(cw, ch, False), (0, 0), m)
+        d.rounded_rectangle([3, 3, cw - 4, ch - 4], radius=27, fill=(20, 19, 30))
+    else:
+        d.rounded_rectangle([0, 0, cw - 1, ch - 1], radius=30, fill=(20, 19, 30), outline=(60, 58, 80), width=2)
+    lab = label.upper()
+    m = Image.new("L", (cw, ch), 0)
+    ImageDraw.Draw(m).text((50, 40), lab, font=F_CHIP, fill=255)
+    layer.paste(gradient(cw, ch, False), (0, 0), m)
+    y = 100
+    for i, (ln, f) in enumerate(lines):
+        d.text((50, y), ln, font=f, fill=WHITE if f is F_EX_HEAD else (220, 218, 232))
+        y += int(text_h(f) * 1.2)
+    return layer
+
+
+def draw_subtitle(img, text):
+    if not text:
+        return
+    fnt = F_SUB
+    lines = wrap(text, fnt, 900)
+    if len(lines) > 3:
+        fnt = font("Inter-Medium", 34)
+        lines = wrap(text, fnt, 920)
+    lh = int(text_h(fnt) * 1.2)
+    bh = len(lines) * lh + 44
+    y0 = 1830 - bh
+    overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    od = ImageDraw.Draw(overlay)
+    od.rounded_rectangle([50, y0, W - 50, 1830], radius=28, fill=(0, 0, 0, 165))
+    y = y0 + 22
+    for ln in lines:
+        od.text((W / 2, y), ln, font=fnt, fill=(240, 240, 245, 255), anchor="ma")
+        y += lh
+    img.alpha_composite(overlay)
+
+
+# ---------------------------------------------------------------- narration
+def synthesize(lines):
+    os.makedirs(WORK, exist_ok=True)
+    if not os.path.exists(VOICE):
+        for ext in ("", ".json"):
+            print("downloading voice", ext)
+            urllib.request.urlretrieve(VOICE_URL + os.path.basename(VOICE) + ext, VOICE + ext)
+    try:
+        from piper_tts import PiperVoice
+    except ImportError:
+        from piper import PiperVoice
+    from piper_tts.config import SynthesisConfig
+    voice = PiperVoice.load(VOICE)
+    cfg = SynthesisConfig(length_scale=1.02)
+    clips = []
+    for text in lines:
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as wf:
+            voice.synthesize_wav(text, wf, syn_config=cfg)
+        buf.seek(0)
+        with wave.open(buf, "rb") as wf:
+            rate = wf.getframerate()
+            data = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16)
+        clips.append(data.astype(np.float32) / 32768.0)
+    return clips, rate
+
+
+# ---------------------------------------------------------------- timeline
+def build_scenes():
+    scenes = [{"kind": "hero", "data": TITLE, "beats": [TITLE["narration"]]}]
+    for i, s in enumerate(SLIDES):
+        beats = [b[-1] for b in s["beats"]]
+        scenes.append({"kind": "slide", "num": i + 1, "data": s, "beats": beats})
+    scenes.append({"kind": "recap", "data": RECAP, "beats": [n for _, n in RECAP["items"]]})
+    scenes.append({"kind": "outro", "data": OUTRO, "beats": [OUTRO["narration"]]})
+    return scenes
+
+
+def layout_timeline(scenes, clips, rate):
+    it = iter(clips)
+    t = 0.0
+    for sc in scenes:
+        sc["start"] = t
+        cur = LEAD
+        sc["beat_t"], sc["clips"] = [], []
+        gap = 0.2 if sc["kind"] == "recap" else GAP
+        for _ in sc["beats"]:
+            clip = next(it)
+            sc["beat_t"].append(cur)
+            sc["clips"].append(clip)
+            cur += len(clip) / rate + gap
+        sc["dur"] = cur + TAIL + (0.8 if sc["kind"] == "outro" else 0)
+        t += sc["dur"]
+    return t
+
+
+def build_audio(scenes, total, rate):
+    audio = np.zeros(int(math.ceil(total * rate)) + rate, dtype=np.float32)
+    for sc in scenes:
+        for bt, clip in zip(sc["beat_t"], sc["clips"]):
+            s = int((sc["start"] + bt) * rate)
+            audio[s:s + len(clip)] += clip
+    peak = np.abs(audio).max() or 1
+    audio = audio / peak * 0.89
+    path = os.path.join(WORK, "narration.wav")
+    with wave.open(path, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(rate)
+        wf.writeframes((audio * 32767).astype(np.int16).tobytes())
+    return path
+
+
+# ---------------------------------------------------------------- scenes
+_layer_cache = {}
+def cached(key, fn):
+    if key not in _layer_cache:
+        _layer_cache[key] = fn()
+    return _layer_cache[key]
+
+
+def render_hero(sc, lt, top_text, big, second, sub, idx):
+    img = BACKGROUND.convert("RGBA")
+    def a(delay):
+        return ease((lt - delay) / 0.6)
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    y_mid = 760
+    if top_text:
+        c = chip(top_text)
+        paste_layer(layer, c, (W - c.width) / 2, y_mid - 200 + 30 * (1 - a(0.0)), a(0.0))
+    t1 = Image.new("RGBA", (W, 200), (0, 0, 0, 0))
+    m = Image.new("L", (W, 200), 0)
+    ImageDraw.Draw(m).text((W / 2, 100), big, font=F_HERO1 if len(big) < 12 else F_HERO2, fill=255, anchor="mm")
+    t1.paste(gradient(W, 200, False), (0, 0), m)
+    paste_layer(layer, t1, 0, y_mid - 60 + 40 * (1 - a(0.15)), a(0.15))
+    t2 = Image.new("RGBA", (W, 160), (0, 0, 0, 0))
+    ImageDraw.Draw(t2).text((W / 2, 80), second, font=F_HERO2, fill=WHITE, anchor="mm")
+    paste_layer(layer, t2, 0, y_mid + 130 + 40 * (1 - a(0.3)), a(0.3))
+    lines = wrap(sub, F_HERO_SUB, 860)
+    t3 = Image.new("RGBA", (W, 70 * len(lines) + 20), (0, 0, 0, 0))
+    for i, ln in enumerate(lines):
+        ImageDraw.Draw(t3).text((W / 2, 10 + i * 66), ln, font=F_HERO_SUB, fill=MUTED, anchor="ma")
+    paste_layer(layer, t3, 0, y_mid + 340 + 30 * (1 - a(0.45)), a(0.45))
+    img.alpha_composite(layer)
+    draw_subtitle(img, sc["beats"][idx] if idx >= 0 else "")
+    return img
+
+
+def current_beat(sc, lt):
+    idx = -1
+    for i, bt in enumerate(sc["beat_t"]):
+        if lt >= bt - 0.05:
+            idx = i
+    return idx
+
+
+def render_slide(sc, lt, idx):
+    img = BACKGROUND.convert("RGBA")
+    s = sc["data"]
+    c = cached(("chip", sc["num"]), lambda: chip(f"STEP {sc['num']} OF {len(SLIDES)}"))
+    img.alpha_composite(c, (70, 150))
+    d = ImageDraw.Draw(img)
+    y = 250
+    for ln in wrap(s["title"], F_TITLE, 940):
+        d.text((70, y), ln, font=F_TITLE, fill=WHITE)
+        y += int(text_h(F_TITLE) * 1.05)
+    y += 46
+    n = 0
+    for i, beat in enumerate(s["beats"]):
+        if i > idx:
+            break
+        active = i == idx
+        p = ease((lt - sc["beat_t"][i] + 0.05) / REVEAL)
+        if beat[0] == "example":
+            lay = cached(("ex", sc["num"], i, active), lambda: example_layer(beat[1], beat[2], active))
+            y += 10
+        else:
+            n += 1
+            lay = cached(("card", sc["num"], i, active), lambda: card_layer(beat[0], n, active))
+        paste_layer(img, lay, 70, y + 50 * (1 - p), p)
+        y += lay.height + 24
+    if y > 1640:
+        print(f"WARNING: slide {sc['num']} content reaches y={y}", file=sys.stderr)
+    draw_subtitle(img, sc["beats"][idx] if idx >= 0 else "")
+    return img
+
+
+def render_recap(sc, lt, idx):
+    img = BACKGROUND.convert("RGBA")
+    c = cached(("chip", "recap"), lambda: chip("RECAP"))
+    img.alpha_composite(c, (70, 150))
+    ImageDraw.Draw(img).text((70, 250), RECAP["title"], font=F_TITLE, fill=WHITE)
+    y = 400
+    for i, (text, _) in enumerate(RECAP["items"]):
+        if i > idx:
+            break
+        active = i == idx
+        p = ease((lt - sc["beat_t"][i] + 0.05) / 0.35)
+        lay = cached(("recap", i, active), lambda: card_layer(text, "check", active, compact=True))
+        paste_layer(img, lay, 70, y + 40 * (1 - p), p)
+        y += lay.height + 16
+    draw_subtitle(img, sc["beats"][idx] if idx >= 0 else "")
+    return img
+
+
+def render_scene(sc, lt):
+    idx = current_beat(sc, lt)
+    k = sc["kind"]
+    if k == "hero":
+        d = sc["data"]
+        return render_hero(sc, lt, d["kicker"], d["line1"], d["line2"], d["sub"], idx)
+    if k == "outro":
+        d = sc["data"]
+        return render_hero(sc, lt, None, d["line1"], d["line2"], d["sub"], idx)
+    if k == "recap":
+        return render_recap(sc, lt, idx)
+    return render_slide(sc, lt, idx)
+
+
+def state_key(sc, lt):
+    """Frames with the same key look identical (ignoring the progress bar)."""
+    idx = current_beat(sc, lt)
+    if sc["kind"] in ("hero", "outro"):
+        q = min(int(lt * FPS), int(1.1 * FPS))
+        return (id(sc), idx, q)
+    if idx < 0:
+        return (id(sc), idx, 0)
+    q = min(int((lt - sc["beat_t"][idx] + 0.05) * FPS), int(REVEAL * FPS) + 1)
+    return (id(sc), idx, q)
+
+
+# ---------------------------------------------------------------- main
+def main():
+    scenes = build_scenes()
+    lines = [b for sc in scenes for b in sc["beats"]]
+    print(f"synthesizing {len(lines)} narration lines…")
+    clips, rate = synthesize(lines)
+    total = layout_timeline(scenes, clips, rate)
+    print(f"video length: {total:.1f}s")
+    wav = build_audio(scenes, total, rate)
+
+    cmd = ["ffmpeg", "-y", "-loglevel", "error",
+           "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+           "-i", wav, "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+           "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-movflags", "+faststart", "-shortest", OUT]
+    ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    grad_bar = gradient(W, 10, False)
+    nframes = int(math.ceil(total * FPS))
+    last_key, last_bytes, frame_cache = None, None, {}
+    prev_final = {}
+    si = 0
+    for f in range(nframes):
+        t = f / FPS
+        while si < len(scenes) - 1 and t >= scenes[si + 1]["start"]:
+            si += 1
+        sc = scenes[si]
+        lt = t - sc["start"]
+        fade = si > 0 and lt < XF
+        key = state_key(sc, lt)
+        bar = int(W * t / total)
+        full_key = (key, bar, int(lt * FPS) if fade else -1)
+        if full_key == last_key:
+            ff.stdin.write(last_bytes)
+            continue
+        if key not in frame_cache:
+            frame_cache.clear() if len(frame_cache) > 40 else None
+            frame_cache[key] = render_scene(sc, lt).convert("RGB")
+        img = frame_cache[key]
+        if fade:
+            prev = scenes[si - 1]
+            if si not in prev_final:
+                prev_final[si] = render_scene(prev, prev["dur"]).convert("RGB")
+            img = Image.blend(prev_final[si], img, ease(lt / XF))
+        else:
+            img = img.copy()
+        d = ImageDraw.Draw(img)
+        d.rectangle([0, 0, W, 9], fill=(40, 38, 52))
+        img.paste(grad_bar.crop((0, 0, max(bar, 1), 10)), (0, 0))
+        last_key, last_bytes = full_key, img.tobytes()
+        ff.stdin.write(last_bytes)
+        if f % (FPS * 20) == 0:
+            print(f"  {t:6.1f}s / {total:.1f}s")
+    ff.stdin.close()
+    ff.wait()
+    if ff.returncode:
+        sys.exit("ffmpeg failed")
+    print("wrote", OUT)
+
+
+if __name__ == "__main__":
+    main()
