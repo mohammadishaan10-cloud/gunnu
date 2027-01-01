@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="hi-Latn">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Birthday chitthi banao</title>
-<meta name="claude:search" content="A page where anyone makes a birthday countdown letter for someone. Fill in a name, birthday, message and your own name to get a link; opening it shows four balloons counting down to the day, then an envelope opens with the letter and confetti. A digital birthday card maker in Hinglish with a pink sky.">
+<title>Birthday letter maker</title>
+<meta name="claude:search" content="A page where anyone makes a birthday countdown letter for someone. Fill in a name, birthday, message and your own name to get a link; opening it shows four balloons counting down to the day, then an envelope opens with the letter and confetti. A digital birthday card maker with a pink sky.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ff9fb2">
-<meta property="og:title" content="Ek birthday chitthi">
-<meta property="og:description" content="Countdown khatam hote hi lifafa khulega.">
+<meta property="og:title" content="A birthday letter">
+<meta property="og:description" content="The envelope opens when the countdown ends.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 25C8 22 5 16 5 11a11 10 0 0 1 22 0c0 5-3 11-11 14l3 4h-6z' fill='%23d3205a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -121,28 +121,28 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset
     <use href="#balloon" x="16" y="6" width="58" height="74" color="#f7b32b"/><use href="#balloon" x="116" y="6" width="58" height="74" color="#0b7f86"/><use href="#balloon" x="64" y="-2" width="62" height="79" color="#d3205a"/>
     <path d="M55 118H135V164a3 3 0 0 1-3 3H58a3 3 0 0 1-3-3Z" fill="#fffaf0"/><path d="M55 118H135L98 146Q95 148 92 146Z" fill="#ffeed6" stroke="#e6c9a8" stroke-width="1.2"/><circle cx="95" cy="145" r="8" fill="#d3205a"/>
   </svg>
-  <h1>Apni birthday chitthi banao</h1>
-  <p>Naam, birthday aur message likho. Link kholne par countdown chalega, aur birthday aate hi lifafa khul jayega.</p>
+  <h1>Make a birthday letter</h1>
+  <p>Add a name, their birthday and your message. Your link shows them a countdown, and the envelope opens on the day.</p>
   <div class="sheet">
-    <p id="error" role="alert" hidden>Yeh link adhura hai. Bhejne wale se poora link phir se maango, ya nayi chitthi banao.</p>
+    <p id="error" role="alert" hidden>This link is incomplete. Ask the sender for the full link, or make a new letter below.</p>
     <form id="form">
-      <label for="to">Kiska birthday hai<input id="to" maxlength="30" required autocomplete="off"></label>
-      <label for="who"><span>Woh aapke kya lagte hain <small>(chaho to)</small></span><input id="who" maxlength="50" placeholder="jaise: meri pyaari behan" autocomplete="off"></label>
-      <fieldset><legend>Birthday kab hai</legend>
-        <select id="d" required aria-label="Din"><option value="">Din</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option><option>21</option><option>22</option><option>23</option><option>24</option><option>25</option><option>26</option><option>27</option><option>28</option><option>29</option><option>30</option><option>31</option></select>
-        <select id="m" required aria-label="Mahina"><option value="">Mahina</option><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select>
+      <label for="to">Whose birthday is it?<input id="to" maxlength="30" required autocomplete="off"></label>
+      <label for="who"><span>Who are they to you? <small>(optional)</small></span><input id="who" maxlength="50" placeholder="for example: my dearest sister" autocomplete="off"></label>
+      <fieldset><legend>When is their birthday?</legend>
+        <select id="d" required aria-label="Day"><option value="">Day</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option><option>21</option><option>22</option><option>23</option><option>24</option><option>25</option><option>26</option><option>27</option><option>28</option><option>29</option><option>30</option><option>31</option></select>
+        <select id="m" required aria-label="Month"><option value="">Month</option><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select>
       </fieldset>
-      <label for="msg">Aapka message<textarea id="msg" maxlength="800" required></textarea></label>
-      <label for="from">Aapka naam<input id="from" maxlength="30" required autocomplete="off"></label>
-      <button type="submit">Link banao</button>
-      <small>Message kahin save nahi hota, woh link ke andar hi hota hai. Jiske paas link hoga, woh ise padh sakta hai.</small>
+      <label for="msg">Your message<textarea id="msg" maxlength="800" required></textarea></label>
+      <label for="from">Your name<input id="from" maxlength="30" required autocomplete="off"></label>
+      <button type="submit">Create link</button>
+      <small>Your message is not saved anywhere. It travels inside the link, so anyone who has the link can read it.</small>
     </form>
     <div id="done" hidden>
-      <h2>Link taiyaar hai</h2>
+      <h2>Your link is ready</h2>
       <p id="when"></p>
-      <input id="link" readonly aria-label="Aapki chitthi ka link">
-      <div class="acts"><button type="button" id="copy">Link copy karo</button><a class="go" id="wa" target="_blank" rel="noopener">WhatsApp karo</a><a class="go" id="see" target="_blank" rel="noopener">Khud dekho</a></div>
-      <small>"Khud dekho" mein countdown sirf 5 second ka hai, taaki aap chitthi check kar sako. Unhe upar wala link hi bhejna.</small>
+      <input id="link" readonly aria-label="Link to your letter">
+      <div class="acts"><button type="button" id="copy">Copy link</button><a class="go" id="wa" target="_blank" rel="noopener">WhatsApp</a><a class="go" id="see" target="_blank" rel="noopener">Preview</a></div>
+      <small>Preview uses a 5-second countdown so you can check your letter. Send them the link above, not the preview.</small>
     </div>
   </div>
 </main>
@@ -150,7 +150,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset
 <main id="wait" hidden>
   <div class="say">
     <h1><span data-t="to"></span>, your birthday is on its way</h1>
-    <p><span data-t="from"></span> ne aapke liye is lifafe mein ek chitthi rakhi hai. Yeh tab khulegi jab <span data-t="day"></span> shuru hogi.</p>
+    <p><span data-t="from"></span> has sealed a letter for you in this envelope. It opens at midnight, as <span data-t="day"></span> begins.</p>
   </div>
   <p class="sr" id="spoken" role="timer"></p>
   <svg id="scene" viewBox="0 0 440 630" aria-hidden="true">
@@ -185,8 +185,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset
       <path d="M5 167L250 87M615 167L370 87" stroke="#e6c19a" stroke-width="3"/>
     </svg>
   </div>
-  <button id="again" type="button">Aur confetti udao</button>
-  <a class="more" href="./">Aap bhi apni chitthi banao</a>
+  <button id="again" type="button">Throw more confetti</button>
+  <a class="more" href="./">Make your own birthday letter</a>
 </main>
 
 <canvas id="confetti" aria-hidden="true"></canvas>
@@ -293,7 +293,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset
   if (data) {
     $('maker').hidden = true;
     $('wait').hidden = false;
-    document.title = data.to + ' ka birthday';
+    document.title = 'A birthday letter for ' + data.to;
     document.querySelectorAll('[data-t]').forEach(e => { const k = e.dataset.t; e.textContent = k === 'who' && data.who ? ', ' + data.who : data[k]; });
     target = location.hash[1] === 'p' ? Date.now() + 5000 : data.date.getTime();
     if (Date.now() >= target) showLetter();
@@ -306,20 +306,20 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset
       const v = ['to', 'who', 'msg', 'from'].map(i => $(i).value.trim());
       for (const [i, k] of [[0, 'to'], [2, 'msg'], [3, 'from']]) if (!v[i]) { $(k).value = ''; $(k).reportValidity(); return; }
       const d = +$('d').value, m = +$('m').value;
-      if (d > new Date(2028, m, 0).getDate()) { $('d').setCustomValidity('Is mahine mein itne din nahi hote'); $('d').reportValidity(); return; }
+      if (d > new Date(2028, m, 0).getDate()) { $('d').setCustomValidity('That month does not have this many days'); $('d').reportValidity(); return; }
       const date = next(d, m), two = n => String(n).padStart(2, '0');
       const code = pack([...v, `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`]), base = location.href.split('#')[0];
       $('link').value = base + '#c=' + code;
       $('see').href = base + '#p=' + code;
-      $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(v[0] + ', tumhare liye ek birthday chitthi: ' + $('link').value);
-      $('when').textContent = date <= new Date() ? 'Birthday aaj hi hai, isliye chitthi turant khulegi.' : 'Chitthi tab khulegi jab ' + nice(date) + ' shuru hogi.';
-      $('copy').textContent = 'Link copy karo';
+      $('wa').href = 'https://wa.me/?text=' + encodeURIComponent(v[0] + ', a birthday letter for you: ' + $('link').value);
+      $('when').textContent = date <= new Date() ? 'Their birthday is today, so the letter opens straight away.' : 'The letter opens at midnight, as ' + nice(date) + ' begins.';
+      $('copy').textContent = 'Copy link';
       $('done').hidden = false;
       $('done').scrollIntoView({behavior: calm ? 'auto' : 'smooth', block: 'nearest'});
     });
     $('copy').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText($('link').value); $('copy').textContent = 'Copy ho gaya'; }
-      catch { $('link').select(); $('copy').textContent = 'Link select hai, copy karo'; }
+      try { await navigator.clipboard.writeText($('link').value); $('copy').textContent = 'Copied'; }
+      catch { $('link').select(); $('copy').textContent = 'Link selected, now copy it'; }
     });
   }
 }
